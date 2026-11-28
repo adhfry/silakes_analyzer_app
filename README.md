@@ -1,5 +1,7 @@
 # SiLAKES Analyzer (aplikasi Android)
 
+**Unduh APK terbaru:** [silakes-analyzer.apk](https://github.com/adhfry/silakes_analyzer_app/releases/latest/download/silakes-analyzer.apk) (Android 7.0 ke atas; daftar rilis di [halaman Releases](https://github.com/adhfry/silakes_analyzer_app/releases)).
+
 Aplikasi Flutter ini dipakai oleh dua peran:
 
 - petugas laboratorium, yang meninjau hasil deteksi dan mencatat tindak lanjut;
