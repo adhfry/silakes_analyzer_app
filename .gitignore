@@ -46,3 +46,6 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Konfigurasi Firebase project (T12); tidak disimpan di repositori
+android/app/google-services.json

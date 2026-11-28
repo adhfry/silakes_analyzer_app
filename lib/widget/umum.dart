@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../format.dart' as fmt;
 import '../main.dart';
 import '../tema.dart';
+import '../halaman/notifikasi.dart';
 
 (Color, Color) warnaStatus(String status) => status == 'perlu_ditinjau'
     ? (Warna.ditinjauTeks, Warna.ditinjauLatar)
@@ -18,7 +19,7 @@ class Logo extends StatelessWidget {
       Image.asset('assets/images/logo.png', width: ukuran, height: ukuran, semanticLabel: 'Logo');
 }
 
-/// Kepala halaman utama sesuai wireframe: logo, nama aplikasi, subjudul, dan tombol akun.
+/// Kepala halaman utama sesuai wireframe: logo, nama aplikasi, subjudul, lonceng notifikasi, dan tombol akun.
 class KepalaUtama extends StatelessWidget {
   const KepalaUtama({super.key, this.keAkun});
   final VoidCallback? keAkun;
@@ -36,6 +37,7 @@ class KepalaUtama extends StatelessWidget {
             Text('Deteksi Anomali Pra-Analitik', style: TextStyle(fontSize: 13, color: Warna.bodyLemah)),
           ]),
         ),
+        const TombolLonceng(),
         if (keAkun != null)
           IconButton(
             tooltip: 'Akun',
@@ -138,7 +140,7 @@ class Avatar extends StatelessWidget {
   final String teks;
   final double ukuran;
 
-  /// Foto akun dari data pegawai SiLAKES. Bila kosong atau gagal dimuat, inisial yang ditampilkan.
+  /// Foto akun (dari data pegawai SiLAKES atau diunggah pengguna). Bila kosong atau gagal dimuat, inisial yang ditampilkan.
   final ImageProvider? foto;
 
   @override
@@ -170,7 +172,7 @@ class Avatar extends StatelessWidget {
 ImageProvider? fotoAkun(BuildContext context, Map<String, dynamic> p) {
   if (p['ada_foto'] != true) return null;
   final api = SesiScope.of(context).api;
-  return NetworkImage(api.urlFoto(p['id_pengguna'] as int), headers: api.kepalaToken);
+  return NetworkImage(api.urlFoto(p['id_pengguna'] as int, p['foto_versi'] as String?), headers: api.kepalaToken);
 }
 
 class LencanaStatus extends StatelessWidget {
@@ -351,6 +353,75 @@ class PemuatState<T> extends State<Pemuat<T>> {
         if (s.connectionState != ConnectionState.done) return const Kondisi.memuat();
         if (s.hasError) return Kondisi.galat(pesan: '${s.error}', onTombol: muatUlang);
         return RefreshIndicator(color: Warna.brand700, onRefresh: muatUlang, child: widget.isi(context, s.data as T, muatUlang));
+      },
+    );
+  }
+}
+
+/// Kartu menu berikon yang membuka halaman lain (Beranda admin dan petugas).
+class KartuMenu extends StatelessWidget {
+  const KartuMenu(this.ikon, this.judul, this.sub, this.onTap, {super.key});
+
+  final IconData ikon;
+  final String judul;
+  final String sub;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(radius),
+        child: Kartu(
+          padding: const EdgeInsets.all(12),
+          child: Row(children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(color: Warna.brand50, borderRadius: BorderRadius.circular(radius)),
+              child: Icon(ikon, color: Warna.brand700),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(judul, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                Text(sub, style: const TextStyle(fontSize: 13, color: Warna.bodyLemah)),
+              ]),
+            ),
+            Icon(Icons.chevron_right, color: onTap == null ? Warna.garis : Warna.body),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Pil filter dengan jumlah dalam kurung yang ditebalkan, misalnya Semua Peran (14).
+class PilFilter extends StatelessWidget {
+  const PilFilter({super.key, required this.label, this.jumlah, required this.dipilih, required this.onPilih});
+  final String label;
+  final Object? jumlah;
+  final bool dipilih;
+  final VoidCallback onPilih;
+
+  @override
+  Widget build(BuildContext context) {
+    return ChoiceChip(
+      label: Text.rich(TextSpan(text: label, children: [
+        if (jumlah != null)
+          TextSpan(text: ' ($jumlah)', style: const TextStyle(fontWeight: FontWeight.w800, fontFeatures: angkaTabular)),
+      ])),
+      selected: dipilih,
+      showCheckmark: false,
+      selectedColor: Warna.brand700,
+      backgroundColor: Warna.permukaan,
+      side: BorderSide(color: dipilih ? Warna.brand700 : Warna.garisTegas),
+      labelStyle: TextStyle(color: dipilih ? Colors.white : Warna.body, fontWeight: FontWeight.w500),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99)),
+      onSelected: (_) {
+        if (!dipilih) onPilih();
       },
     );
   }

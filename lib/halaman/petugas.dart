@@ -7,8 +7,11 @@ import '../api.dart';
 import '../format.dart' as fmt;
 import '../main.dart';
 import '../tema.dart';
+import '../widget/isian.dart';
 import '../widget/umum.dart';
 import 'akun.dart';
+import 'dashboard.dart';
+import '../sesi.dart';
 
 /// Menu petugas laboratorium sesuai use case petugas: dashboard, daftar hasil deteksi, detail dan
 /// kontribusi fitur (SHAP), catat tindak lanjut, serta akun untuk logout.
@@ -22,6 +25,33 @@ class ShellPetugas extends StatefulWidget {
 class _ShellPetugasState extends State<ShellPetugas> {
   int _menu = 0;
   final _versi = [0, 0, 0];
+  Sesi? _sesi;
+
+  // Tab yang diminta dari lonceng notifikasi, misalnya profil baru yang perlu ditinjau.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final s = SesiScope.of(context);
+    if (!identical(s, _sesi)) {
+      _sesi?.removeListener(_cekTab);
+      _sesi = s..addListener(_cekTab);
+    }
+  }
+
+  @override
+  void dispose() {
+    _sesi?.removeListener(_cekTab);
+    super.dispose();
+  }
+
+  void _cekTab() {
+    final i = const {'beranda': 0, 'hasil_deteksi': 1, 'akun': 2}[_sesi?.tabDiminta];
+    if (i == null) return;
+    _sesi!.ambilTab();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _pilih(i);
+    });
+  }
 
   void _pilih(int i) => setState(() {
         _menu = i;
@@ -38,6 +68,7 @@ class _ShellPetugasState extends State<ShellPetugas> {
           HalamanAkun(kembali: () => _pilih(0)),
         ]),
       ),
+      floatingActionButton: _menu == 2 ? const TombolBantuanAkun() : null,
       bottomNavigationBar: NavigationBar(
         selectedIndex: _menu,
         onDestinationSelected: _pilih,
@@ -96,6 +127,9 @@ class BerandaPetugas extends StatelessWidget {
                   ]),
                 ]),
               ),
+              const SizedBox(height: 12),
+              KartuMenu(Icons.analytics_outlined, 'Dashboard Analitik', 'Tren, pola anomali, tindak lanjut, laporan PDF',
+                  () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HalamanDashboard()))),
               const SizedBox(height: 12),
               Kartu(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -259,27 +293,15 @@ class _DaftarDeteksiState extends State<DaftarDeteksi> {
     _jeda = Timer(const Duration(milliseconds: 400), _muatUlang);
   }
 
-  Widget _cip(String nilai, String label) {
-    final pilih = _status == nilai;
-    final n = _jumlah[nilai.isEmpty ? 'semua' : nilai];
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: ChoiceChip(
-        label: Text(n == null ? label : '$label $n'),
-        selected: pilih,
-        showCheckmark: false,
-        selectedColor: Warna.brand700,
-        backgroundColor: Warna.permukaan,
-        side: BorderSide(color: pilih ? Warna.brand700 : Warna.garisTegas),
-        labelStyle: TextStyle(color: pilih ? Colors.white : Warna.body, fontWeight: FontWeight.w600),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99)),
-        onSelected: (_) {
+  Widget _cip(String nilai, String label) => PilFilter(
+        label: label,
+        jumlah: _jumlah[nilai.isEmpty ? 'semua' : nilai],
+        dipilih: _status == nilai,
+        onPilih: () {
           setState(() => _status = nilai);
           _muatUlang();
         },
-      ),
-    );
-  }
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -292,12 +314,12 @@ class _DaftarDeteksiState extends State<DaftarDeteksi> {
           TextField(
             controller: _cari,
             onChanged: _ubahCari,
-            decoration: const InputDecoration(hintText: 'Cari kode pasien / nomor surat', prefixIcon: Icon(Icons.search)),
+            decoration: const InputDecoration(hintText: 'Cari kode pasien atau nomor surat', prefixIcon: Icon(Icons.search)),
           ),
           const SizedBox(height: 10),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Wrap(spacing: 8, runSpacing: 8, children: [
               _cip('', 'Semua'),
               _cip('perlu_ditinjau', 'Perlu ditinjau'),
               _cip('tidak_ada_indikasi', 'Tidak ada indikasi'),
@@ -816,6 +838,13 @@ class _HalamanTindakLanjutState extends State<HalamanTindakLanjut> {
   final _catatan = TextEditingController();
   bool _proses = false;
 
+  bool get _berubah => _keputusan != null || _catatan.text.isNotEmpty;
+
+  void _reset() => setState(() {
+        _keputusan = null;
+        _catatan.clear();
+      });
+
   Future<void> _simpan() async {
     if (_keputusan == null) {
       pesan(context, 'Pilih salah satu keputusan peninjauan terlebih dahulu.', galat: true);
@@ -847,8 +876,8 @@ class _HalamanTindakLanjutState extends State<HalamanTindakLanjut> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               KartuPasien(widget.detail),
               const SizedBox(height: 16),
-              const Text('Keputusan peninjauan',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Warna.brand900)),
+              const LabelIsian('Keputusan peninjauan',
+                  wajib: true, gaya: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Warna.brand900)),
               const SizedBox(height: 8),
               RadioGroup<String>(
                 groupValue: _keputusan,
@@ -885,12 +914,18 @@ class _HalamanTindakLanjutState extends State<HalamanTindakLanjut> {
                 controller: _catatan,
                 maxLines: 4,
                 maxLength: 1000,
-                decoration: const InputDecoration(hintText: 'Tulis hasil peninjauan...'),
-              ),
+                onChanged: (_) => setState(() {}),
+                decoration: const InputDecoration(hintText: 'Opsional. Tulis apa yang diperiksa dan hasilnya'),
+              ).tampakUtuh(),
               const SizedBox(height: 4),
               const KotakInfo('Tindak lanjut disimpan pada basis data prototipe beserta nama petugas dan waktu. '
                   'Data SiLAKES tidak diubah.'),
-              const SizedBox(height: 16),
+              const SizedBox(height: 8),
+              BarisReset(
+                onReset: _proses || !_berubah ? null : _reset,
+                keteranganReset: 'Kosongkan keputusan dan catatan',
+              ),
+              const SizedBox(height: 8),
               Row(children: [
                 Expanded(
                   flex: 2,

@@ -2,18 +2,23 @@ import java.util.Properties
 
 plugins {
     id("com.android.application")
+    id("com.google.gms.google-services")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
 
 android {
     namespace = "id.ac.uniba.silakes_analyzer"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications 23 dan androidx.core 1.19 (notifikasi FCM, T12) mensyaratkan compileSdk 37.
+    // targetSdk (perilaku aplikasi di perangkat) tetap mengikuti Flutter.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        // Dibutuhkan flutter_local_notifications (kanal notifikasi FCM) pada Android lama.
+        isCoreLibraryDesugaringEnabled = true
     }
 
     defaultConfig {
@@ -66,4 +71,8 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }

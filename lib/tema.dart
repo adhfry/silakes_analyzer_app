@@ -18,6 +18,8 @@ class Warna {
   static const amanLatar = Color(0xFFD1FAE5);
   static const galatTeks = Color(0xFF9F1239);
   static const galatLatar = Color(0xFFFFE4E6);
+  // Tanda belum dibaca dan sesi aktif: lencana lonceng dan titik tombol Butuh Bantuan (teks putih 4,83:1).
+  static const tandaMerah = Color(0xFFDC2626);
 }
 
 const radius = 8.0;
@@ -60,9 +62,12 @@ ThemeData buatTema() {
       style: OutlinedButton.styleFrom(
         foregroundColor: Warna.brand700,
         minimumSize: const Size.fromHeight(48),
-        side: const BorderSide(color: Warna.brand700),
         shape: bentuk,
         textStyle: const TextStyle(fontFamily: 'PublicSans', fontSize: 15, fontWeight: FontWeight.w600),
+      ).copyWith(
+        // Garis tombol nonaktif ikut pudar, agar tidak terbaca sebagai tombol yang dapat diketuk.
+        side: WidgetStateProperty.resolveWith((s) =>
+            BorderSide(color: s.contains(WidgetState.disabled) ? Warna.garisTegas : Warna.brand700)),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
