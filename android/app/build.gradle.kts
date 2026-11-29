@@ -44,13 +44,23 @@ android {
         berkasKunci.inputStream().use { kunci.load(it) }
     }
 
+    // Tanda tangan v1 (JAR) ikut dipasang bersama v2. Untuk minSdk 24 ke atas Gradle mematikan v1, padahal
+    // penginstal sebagian ponsel (laporan penulis: Redmi Note 14, HyperOS, Android 15) menolak APK tanpa v1
+    // dengan pesan "There was a problem parsing the package". Periksa dengan:
+    // apksigner verify --verbose --min-sdk-version 23 <apk>   (tanpa --min-sdk-version, v1 tidak dilaporkan)
     signingConfigs {
+        getByName("debug") {
+            enableV1Signing = true
+            enableV2Signing = true
+        }
         if (berkasKunci.exists()) {
             create("rilis") {
                 keyAlias = kunci.getProperty("keyAlias")
                 keyPassword = kunci.getProperty("keyPassword")
                 storeFile = file(kunci.getProperty("storeFile"))
                 storePassword = kunci.getProperty("storePassword")
+                enableV1Signing = true
+                enableV2Signing = true
             }
         }
     }
