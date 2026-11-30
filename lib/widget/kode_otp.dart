@@ -57,7 +57,6 @@ class BagianKodeOtp extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       IsianBerlabel(
         'Kode OTP',
-        wajib: true,
         child: TextFormField(
           controller: kode,
           enabled: dapatDipakai,
@@ -85,7 +84,7 @@ class BagianKodeOtp extends StatelessWidget {
       ),
       if (galat != null) ...[const SizedBox(height: 14), KotakPesan(galat!)],
       const SizedBox(height: 8),
-      BarisReset(onReset: proses || kode.text.isEmpty ? null : onResetKode, keteranganReset: 'Kosongkan kode'),
+      BarisReset(adaWajib: false, onReset: proses || kode.text.isEmpty ? null : onResetKode, keteranganReset: 'Kosongkan kode'),
       const SizedBox(height: 8),
       FilledButton(
         onPressed: proses || !dapatDipakai || cobaLagi > 0 ? null : onVerifikasi,

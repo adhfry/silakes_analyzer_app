@@ -15,6 +15,7 @@ import '../widget/kode_otp.dart';
 import '../widget/umum.dart';
 import 'akun.dart';
 import 'dashboard.dart';
+import 'pesan_admin.dart';
 import 'tiket.dart';
 import '../sesi.dart';
 
@@ -60,20 +61,23 @@ class _ShellAdminState extends State<ShellAdmin> {
   }
 
   void _pilih(int i) => setState(() {
-        _menu = i;
-        _versi[i]++;
-      });
+    _menu = i;
+    _versi[i]++;
+  });
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: IndexedStack(index: _menu, children: [
-          BerandaAdmin(key: ValueKey('b${_versi[0]}'), keMenu: _pilih),
-          HalamanPengguna(key: ValueKey('p${_versi[1]}'), kembali: () => _pilih(0)),
-          HalamanSinkronisasi(key: ValueKey('s${_versi[2]}'), kembali: () => _pilih(0)),
-          HalamanAkun(kembali: () => _pilih(0)),
-        ]),
+        child: IndexedStack(
+          index: _menu,
+          children: [
+            BerandaAdmin(key: ValueKey('b${_versi[0]}'), keMenu: _pilih),
+            HalamanPengguna(key: ValueKey('p${_versi[1]}'), kembali: () => _pilih(0)),
+            HalamanSinkronisasi(key: ValueKey('s${_versi[2]}'), kembali: () => _pilih(0)),
+            HalamanAkun(kembali: () => _pilih(0)),
+          ],
+        ),
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _menu,
@@ -83,7 +87,10 @@ class _ShellAdminState extends State<ShellAdmin> {
           NavigationDestination(icon: Icon(Icons.group_outlined), selectedIcon: Icon(Icons.group), label: 'Pengguna'),
           NavigationDestination(icon: Icon(Icons.sync), label: 'Sinkronisasi'),
           NavigationDestination(
-              icon: Icon(Icons.account_circle_outlined), selectedIcon: Icon(Icons.account_circle), label: 'Akun'),
+            icon: Icon(Icons.account_circle_outlined),
+            selectedIcon: Icon(Icons.account_circle),
+            label: 'Akun',
+          ),
         ],
       ),
     );
@@ -107,86 +114,164 @@ class BerandaAdmin extends StatelessWidget {
       isi: (context, d, muatUlang) {
         final m = d['model_aktif'] as Json?;
         final s = d['sinkronisasi_terakhir'] as Json?;
-        return ListView(children: [
-          KepalaUtama(keAkun: () => keMenu(3)),
-          const JudulHalaman('Selamat datang,', 'Kelola akun, ambang deteksi, dan sinkronisasi data.', subjudul: 'Admin'),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              IntrinsicHeight(
-                child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Expanded(
-                    child: Kartu(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        const Text('Model Aktif', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-                        const SizedBox(height: 6),
-                        Text(m == null ? 'Belum ada' : 'XGBoost',
-                            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: Warna.brand900)),
-                        Text(m == null ? 'Impor model di server' : 'Versi ${m['versi']}',
-                            style: const TextStyle(fontSize: 12, color: Warna.bodyLemah)),
-                      ]),
+        return ListView(
+          children: [
+            KepalaUtama(keAkun: () => keMenu(3)),
+            const JudulHalaman(
+              'Selamat datang,',
+              'Kelola akun, ambang deteksi, dan sinkronisasi data.',
+              subjudul: 'Admin',
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(
+                          child: Kartu(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text('Model Aktif', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                                const SizedBox(height: 6),
+                                Text(
+                                  m == null ? 'Belum ada' : 'XGBoost',
+                                  style: const TextStyle(
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.w700,
+                                    color: Warna.brand900,
+                                  ),
+                                ),
+                                Text(
+                                  m == null ? 'Impor model di server' : 'Versi ${m['versi']}',
+                                  style: const TextStyle(fontSize: 12, color: Warna.bodyLemah),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Kartu(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Ambang Deteksi',
+                                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  m == null ? '-' : fmt.peluang(m['ambang'] as num),
+                                  style: const TextStyle(
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.w700,
+                                    color: Warna.brand900,
+                                    fontFeatures: angkaTabular,
+                                  ),
+                                ),
+                                const Text(
+                                  'Peluang > ambang = perlu ditinjau',
+                                  style: TextStyle(fontSize: 12, color: Warna.bodyLemah),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Kartu(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        const Text('Ambang Deteksi', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-                        const SizedBox(height: 6),
-                        Text(m == null ? '-' : fmt.peluang(m['ambang'] as num),
-                            style: const TextStyle(
-                                fontSize: 22, fontWeight: FontWeight.w700, color: Warna.brand900, fontFeatures: angkaTabular)),
-                        const Text('Peluang > ambang = perlu ditinjau',
-                            style: TextStyle(fontSize: 12, color: Warna.bodyLemah)),
-                      ]),
-                    ),
-                  ),
-                ]),
-              ),
-              const SizedBox(height: 12),
-              Kartu(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  JudulKartu('Sinkronisasi Terakhir',
-                      kanan: s == null
-                          ? null
-                          : const Text('Berhasil',
-                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Warna.amanTeks))),
                   const SizedBox(height: 12),
-                  if (s == null)
-                    const Text('Belum ada sinkronisasi yang berhasil.', style: TextStyle(color: Warna.bodyLemah))
-                  else ...[
-                    Row(children: [
-                      _Angka('${s['jumlah_profil']}', 'Profil diproses'),
-                      _Angka('${s['perlu_ditinjau']}', 'Perlu ditinjau', warna: Warna.ditinjauTeks),
-                      _Angka('${s['tidak_ada_indikasi']}', 'Tidak ada indikasi', warna: Warna.amanTeks),
-                    ]),
-                    const SizedBox(height: 10),
-                    Text(rentangWaktu(s['waktu_mulai'] as String?, s['waktu_selesai'] as String?),
-                        style: const TextStyle(fontSize: 13, color: Warna.bodyLemah)),
-                  ],
-                ]),
+                  Kartu(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        JudulKartu(
+                          'Sinkronisasi Terakhir',
+                          kanan: s == null
+                              ? null
+                              : const Text(
+                                  'Berhasil',
+                                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Warna.amanTeks),
+                                ),
+                        ),
+                        const SizedBox(height: 12),
+                        if (s == null)
+                          const Text('Belum ada sinkronisasi yang berhasil.', style: TextStyle(color: Warna.bodyLemah))
+                        else ...[
+                          Row(
+                            children: [
+                              _Angka('${s['jumlah_profil']}', 'Profil diproses'),
+                              _Angka('${s['perlu_ditinjau']}', 'Perlu ditinjau', warna: Warna.ditinjauTeks),
+                              _Angka('${s['tidak_ada_indikasi']}', 'Tidak ada indikasi', warna: Warna.amanTeks),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            rentangWaktu(s['waktu_mulai'] as String?, s['waktu_selesai'] as String?),
+                            style: const TextStyle(fontSize: 13, color: Warna.bodyLemah),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  KartuMenu(
+                    Icons.analytics_outlined,
+                    'Dashboard Analitik',
+                    'Tren, pola anomali, tindak lanjut, laporan PDF',
+                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HalamanDashboard())),
+                  ),
+                  const SizedBox(height: 10),
+                  KartuMenu(
+                    Icons.support_agent,
+                    'Tiket Layanan Pelanggan',
+                    'Balas saran, kritik, dan laporan bug petugas',
+                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HalamanDaftarTiket())),
+                  ),
+                  const SizedBox(height: 10),
+                  KartuMenu(
+                    Icons.campaign_outlined,
+                    'Pemberitahuan dan Pesan',
+                    'Kirim pemberitahuan atau pesan ke petugas',
+                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HalamanPesanAdmin())),
+                  ),
+                  const SizedBox(height: 10),
+                  KartuMenu(
+                    Icons.manage_accounts_outlined,
+                    'Kelola Akun Pengguna',
+                    'Undang, ubah, nonaktifkan, dan hapus akun',
+                    () => keMenu(1),
+                  ),
+                  const SizedBox(height: 10),
+                  KartuMenu(
+                    Icons.tune,
+                    'Atur Ambang Deteksi',
+                    'Ambang peluang pada model aktif',
+                    m == null
+                        ? null
+                        : () async {
+                            await Navigator.push(context, MaterialPageRoute(builder: (_) => const HalamanAmbang()));
+                            await muatUlang();
+                          },
+                  ),
+                  const SizedBox(height: 10),
+                  KartuMenu(
+                    Icons.sync,
+                    'Sinkronisasi Data',
+                    'Baca surat hasil baru dan jalankan deteksi',
+                    () => keMenu(2),
+                  ),
+                  const SizedBox(height: 16),
+                ],
               ),
-              const SizedBox(height: 12),
-              KartuMenu(Icons.analytics_outlined, 'Dashboard Analitik', 'Tren, pola anomali, tindak lanjut, laporan PDF',
-                  () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HalamanDashboard()))),
-              const SizedBox(height: 10),
-              KartuMenu(Icons.support_agent, 'Tiket Layanan Pelanggan', 'Balas saran, kritik, dan laporan bug petugas',
-                  () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HalamanDaftarTiket()))),
-              const SizedBox(height: 10),
-              KartuMenu(Icons.manage_accounts_outlined, 'Kelola Akun Pengguna', 'Undang, ubah, nonaktifkan, dan hapus akun', () => keMenu(1)),
-              const SizedBox(height: 10),
-              KartuMenu(Icons.tune, 'Atur Ambang Deteksi', 'Ambang peluang pada model aktif', m == null
-                  ? null
-                  : () async {
-                      await Navigator.push(context, MaterialPageRoute(builder: (_) => const HalamanAmbang()));
-                      await muatUlang();
-                    }),
-              const SizedBox(height: 10),
-              KartuMenu(Icons.sync, 'Sinkronisasi Data', 'Baca surat hasil baru dan jalankan deteksi', () => keMenu(2)),
-              const SizedBox(height: 16),
-            ]),
-          ),
-        ]);
+            ),
+          ],
+        );
       },
     );
   }
@@ -200,22 +285,37 @@ class _Angka extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Expanded(
-        child: Column(children: [
-          Text(nilai,
-              style: TextStyle(
-                  fontSize: 24, fontWeight: FontWeight.w700, color: warna ?? Warna.brand900, fontFeatures: angkaTabular)),
-          Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: Warna.bodyLemah)),
-        ]),
-      );
+    child: Column(
+      children: [
+        Text(
+          nilai,
+          style: TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.w700,
+            color: warna ?? Warna.brand900,
+            fontFeatures: angkaTabular,
+          ),
+        ),
+        Text(
+          label,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 12, color: Warna.bodyLemah),
+        ),
+      ],
+    ),
+  );
 }
-
 
 /// Label pil filter peran, sama dengan label pada berkas unduhan dari layanan.
 const labelPeran = {'': 'Semua Peran', 'admin': 'Admin Saja', 'petugas': 'Petugas Saja'};
 
 class HalamanPengguna extends StatefulWidget {
-  const HalamanPengguna(
-      {super.key, required this.kembali, this.bagikan = bagikanBerkas, this.pemilihFoto = pilihFotoBawaan});
+  const HalamanPengguna({
+    super.key,
+    required this.kembali,
+    this.bagikan = bagikanBerkas,
+    this.pemilihFoto = pilihFotoBawaan,
+  });
   final VoidCallback kembali;
   final PembagiBerkas bagikan;
   final PemilihFoto pemilihFoto;
@@ -257,8 +357,7 @@ class _HalamanPenggunaState extends State<HalamanPengguna> {
       _galat = null;
     });
     try {
-      final r = await SesiScope.of(context)
-          .api
+      final r = await SesiScope.of(context).api
           .daftarPengguna(peran: _peran, cari: _cari.text.trim(), halaman: halaman ?? _halaman);
       if (!mounted || nomor != _nomor) return;
       setState(() {
@@ -288,7 +387,11 @@ class _HalamanPenggunaState extends State<HalamanPengguna> {
     // Fokus pencarian dilepas agar papan ketik tidak terbuka sendiri saat kembali dari form.
     FocusScope.of(context).unfocus();
     final ok = await Navigator.push<bool>(
-        context, MaterialPageRoute(builder: (_) => FormPengguna(pengguna: p, pemilihFoto: widget.pemilihFoto)));
+      context,
+      MaterialPageRoute(
+        builder: (_) => FormPengguna(pengguna: p, pemilihFoto: widget.pemilihFoto),
+      ),
+    );
     if (ok == true && mounted) await _muat();
   }
 
@@ -317,35 +420,45 @@ class _HalamanPenggunaState extends State<HalamanPengguna> {
       context: context,
       showDragHandle: true,
       builder: (context) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 0, 16, 4),
-            child: Text('Unduh daftar akun',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Warna.brand900)),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Text('Sesuai filter: $_keteranganSaringan.',
-                style: const TextStyle(fontSize: 13, color: Warna.bodyLemah)),
-          ),
-          ListTile(
-            leading: const Icon(Icons.table_chart_outlined, color: Warna.brand700),
-            title: const Text('Excel (.xlsx)'),
-            subtitle: const Text('Untuk diolah di Excel atau Google Sheets'),
-            onTap: () => Navigator.pop(context, 'xlsx'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.picture_as_pdf_outlined, color: Warna.brand700),
-            title: const Text('PDF'),
-            subtitle: const Text('Untuk dicetak atau dibagikan sebagai laporan'),
-            onTap: () => Navigator.pop(context, 'pdf'),
-          ),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 4, 16, 12),
-            child: Text('Berkas memuat nama, username, peran, email, dan status akun. Kata sandi tidak pernah ikut.',
-                style: TextStyle(fontSize: 13, color: Warna.bodyLemah)),
-          ),
-        ]),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 4),
+              child: Text(
+                'Unduh daftar akun',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Warna.brand900),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(
+                'Sesuai filter: $_keteranganSaringan.',
+                style: const TextStyle(fontSize: 13, color: Warna.bodyLemah),
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.table_chart_outlined, color: Warna.brand700),
+              title: const Text('Excel (.xlsx)'),
+              subtitle: const Text('Untuk diolah di Excel atau Google Sheets'),
+              onTap: () => Navigator.pop(context, 'xlsx'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.picture_as_pdf_outlined, color: Warna.brand700),
+              title: const Text('PDF'),
+              subtitle: const Text('Untuk dicetak atau dibagikan sebagai laporan'),
+              onTap: () => Navigator.pop(context, 'pdf'),
+            ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 4, 16, 12),
+              child: Text(
+                'Berkas memuat nama, username, peran, email, dan status akun. Kata sandi tidak pernah ikut.',
+                style: TextStyle(fontSize: 13, color: Warna.bodyLemah),
+              ),
+            ),
+          ],
+        ),
       ),
     );
     if (format == null || !mounted) return;
@@ -365,14 +478,14 @@ class _HalamanPenggunaState extends State<HalamanPengguna> {
   }
 
   Widget _pil(String nilai) => PilFilter(
-        label: labelPeran[nilai]!,
-        jumlah: (_data?['jumlah_peran'] as Json?)?[nilai.isEmpty ? 'semua' : nilai],
-        dipilih: _peran == nilai,
-        onPilih: () {
-          setState(() => _peran = nilai);
-          _muat(halaman: 1);
-        },
-      );
+    label: labelPeran[nilai]!,
+    jumlah: (_data?['jumlah_peran'] as Json?)?[nilai.isEmpty ? 'semua' : nilai],
+    dipilih: _peran == nilai,
+    onPilih: () {
+      setState(() => _peran = nilai);
+      _muat(halaman: 1);
+    },
+  );
 
   Widget _kartu(Json p, int saya) {
     final id = p['id_pengguna'] as int;
@@ -380,53 +493,74 @@ class _HalamanPenggunaState extends State<HalamanPengguna> {
     final email = p['email'] as String?;
     return Kartu(
       padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
-      child: Row(children: [
-        Avatar(fmt.inisial(p['nama'] as String), ukuran: 46, foto: fotoAkun(context, p)),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(p['nama'] as String, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-            Text('@${p['username']}', style: const TextStyle(fontSize: 13, color: Warna.bodyLemah)),
-            if (email != null)
-              Row(children: [
-                Flexible(
-                  child: Text(email,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 13, color: Warna.bodyLemah)),
+      child: Row(
+        children: [
+          Avatar(fmt.inisial(p['nama'] as String), ukuran: 46, foto: fotoAkun(context, p)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(p['nama'] as String, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                Text('@${p['username']}', style: const TextStyle(fontSize: 13, color: Warna.bodyLemah)),
+                if (email != null)
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          email,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 13, color: Warna.bodyLemah),
+                        ),
+                      ),
+                      if (p['email_terverifikasi'] == true) ...[
+                        const SizedBox(width: 4),
+                        const Icon(
+                          Icons.verified_outlined,
+                          size: 16,
+                          color: Warna.amanTeks,
+                          semanticLabel: 'email terverifikasi',
+                        ),
+                      ],
+                    ],
+                  ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    Lencana(p['peran'] == 'admin' ? 'Admin' : 'Petugas'),
+                    if (p['menunggu_aktivasi'] == true)
+                      const Lencana('Menunggu aktivasi')
+                    else
+                      Lencana(aktif ? 'Aktif' : 'Nonaktif', isi: aktif),
+                    if (id == saya) const Lencana('Akun Anda'),
+                  ],
                 ),
-                if (p['email_terverifikasi'] == true) ...[
-                  const SizedBox(width: 4),
-                  const Icon(Icons.verified_outlined, size: 16, color: Warna.amanTeks, semanticLabel: 'email terverifikasi'),
-                ],
-              ]),
-            const SizedBox(height: 6),
-            Wrap(spacing: 6, runSpacing: 6, children: [
-              Lencana(p['peran'] == 'admin' ? 'Admin' : 'Petugas'),
-              if (p['menunggu_aktivasi'] == true)
-                const Lencana('Menunggu aktivasi')
-              else
-                Lencana(aktif ? 'Aktif' : 'Nonaktif', isi: aktif),
-              if (id == saya) const Lencana('Akun Anda'),
-            ]),
-          ]),
-        ),
-        // Akun sendiri tidak dapat dinonaktifkan, sehingga sakelarnya tidak ditampilkan; statusnya terbaca dari lencana.
-        if (id != saya)
-          Tooltip(
-            message: aktif ? 'Nonaktifkan akun ${p['username']}' : 'Aktifkan akun ${p['username']}',
-            child: Semantics(
-              label: 'Status aktif akun ${p['username']}',
-              child: Switch(
-                value: aktif,
-                activeThumbColor: Warna.brand700,
-                onChanged: _mengubah.contains(id) ? null : (v) => _ubahAktif(p, v),
-              ),
+              ],
             ),
           ),
-        IconButton(
-            tooltip: 'Ubah akun ${p['username']}', onPressed: () => _buka(p), icon: const Icon(Icons.edit_outlined)),
-      ]),
+          // Akun sendiri tidak dapat dinonaktifkan, sehingga sakelarnya tidak ditampilkan; statusnya terbaca dari lencana.
+          if (id != saya)
+            Tooltip(
+              message: aktif ? 'Nonaktifkan akun ${p['username']}' : 'Aktifkan akun ${p['username']}',
+              child: Semantics(
+                label: 'Status aktif akun ${p['username']}',
+                child: Switch(
+                  value: aktif,
+                  activeThumbColor: Warna.brand700,
+                  onChanged: _mengubah.contains(id) ? null : (v) => _ubahAktif(p, v),
+                ),
+              ),
+            ),
+          IconButton(
+            tooltip: 'Ubah akun ${p['username']}',
+            onPressed: () => _buka(p),
+            icon: const Icon(Icons.edit_outlined),
+          ),
+        ],
+      ),
     );
   }
 
@@ -435,36 +569,44 @@ class _HalamanPenggunaState extends State<HalamanPengguna> {
     final per = (_data?['per_halaman'] as int?) ?? 10;
     final awal = (_halaman - 1) * per + 1;
     final ujung = (awal + per - 1).clamp(0, total);
-    return Column(children: [
-      Text('Menampilkan $awal sampai $ujung dari $total akun',
-          style: const TextStyle(fontSize: 13, color: Warna.bodyLemah)),
-      if (akhir > 1) ...[
-        const SizedBox(height: 6),
-        Row(children: [
-          Expanded(
-            child: OutlinedButton.icon(
-              onPressed: _memuat || _halaman <= 1 ? null : () => _muat(halaman: _halaman - 1),
-              icon: const Icon(Icons.chevron_left),
-              label: const Text('Sebelumnya'),
-            ),
+    return Column(
+      children: [
+        Text(
+          'Menampilkan $awal sampai $ujung dari $total akun',
+          style: const TextStyle(fontSize: 13, color: Warna.bodyLemah),
+        ),
+        if (akhir > 1) ...[
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _memuat || _halaman <= 1 ? null : () => _muat(halaman: _halaman - 1),
+                  icon: const Icon(Icons.chevron_left),
+                  label: const Text('Sebelumnya'),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Text(
+                  '$_halaman / $akhir',
+                  semanticsLabel: 'Halaman $_halaman dari $akhir',
+                  style: const TextStyle(fontWeight: FontWeight.w600, fontFeatures: angkaTabular),
+                ),
+              ),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _memuat || _halaman >= akhir ? null : () => _muat(halaman: _halaman + 1),
+                  icon: const Icon(Icons.chevron_right),
+                  iconAlignment: IconAlignment.end,
+                  label: const Text('Berikutnya'),
+                ),
+              ),
+            ],
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Text('$_halaman / $akhir',
-                semanticsLabel: 'Halaman $_halaman dari $akhir',
-                style: const TextStyle(fontWeight: FontWeight.w600, fontFeatures: angkaTabular)),
-          ),
-          Expanded(
-            child: OutlinedButton.icon(
-              onPressed: _memuat || _halaman >= akhir ? null : () => _muat(halaman: _halaman + 1),
-              icon: const Icon(Icons.chevron_right),
-              iconAlignment: IconAlignment.end,
-              label: const Text('Berikutnya'),
-            ),
-          ),
-        ]),
+        ],
       ],
-    ]);
+    );
   }
 
   @override
@@ -489,86 +631,108 @@ class _HalamanPenggunaState extends State<HalamanPengguna> {
         onTombol: adaSaring ? _hapusSaringan : null,
       );
     } else {
-      isi = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        // Galat saat memuat ulang ditampilkan di atas data terakhir, bukan menggantinya.
-        if (_galat != null) ...[KotakPesan(_galat!), const SizedBox(height: 10)],
-        for (final p in daftar) ...[_kartu(p, saya), const SizedBox(height: 10)],
-        _paginasi(total),
-      ]);
+      isi = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Galat saat memuat ulang ditampilkan di atas data terakhir, bukan menggantinya.
+          if (_galat != null) ...[KotakPesan(_galat!), const SizedBox(height: 10)],
+          for (final p in daftar) ...[_kartu(p, saya), const SizedBox(height: 10)],
+          _paginasi(total),
+        ],
+      );
     }
 
     return RefreshIndicator(
       color: Warna.brand700,
       onRefresh: _muat,
-      child: ListView(physics: const AlwaysScrollableScrollPhysics(), children: [
-        KepalaSub('Kelola Akun Pengguna', kembali: widget.kembali),
-        const JudulHalaman('Kelola Akun Pengguna', 'Akun petugas laboratorium dan admin.'),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            TextField(
-              controller: _cari,
-              onChanged: (v) {
-                setState(() {});
-                _ubahCari(v);
-              },
-              textInputAction: TextInputAction.search,
-              decoration: InputDecoration(
-                hintText: 'Cari nama atau username',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _cari.text.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: 'Hapus pencarian',
-                        icon: const Icon(Icons.close),
-                        onPressed: () {
-                          _cari.clear();
-                          setState(() {});
-                          _jeda?.cancel();
-                          _muat(halaman: 1);
-                        },
-                      ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            // Membungkus ke baris berikutnya pada layar sempit, sehingga tidak ada pil yang terpotong.
-            Wrap(spacing: 8, runSpacing: 8, children: [_pil(''), _pil('admin'), _pil('petugas')]),
-            const SizedBox(height: 8),
-            Row(children: [
-              Expanded(
-                child: Text(_data == null ? ' ' : '$total akun',
-                    style: const TextStyle(fontSize: 13, color: Warna.bodyLemah)),
-              ),
-              Tooltip(
-                message: total == 0
-                    ? 'Tidak ada akun untuk diunduh pada filter ini'
-                    : 'Unduh daftar sesuai filter sebagai Excel atau PDF',
-                child: OutlinedButton.icon(
-                  // Tema membuat tombol selebar layar; di dalam baris lebarnya mengikuti isi.
-                  style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
-                  onPressed: _mengunduh || _data == null || total == 0 ? null : _unduh,
-                  icon: _mengunduh
-                      ? const SizedBox(
-                          width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Warna.brand700))
-                      : const Icon(Icons.download_outlined),
-                  label: Text(_mengunduh ? 'Menyiapkan...' : 'Unduh'),
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          KepalaSub('Kelola Akun Pengguna', kembali: widget.kembali),
+          const JudulHalaman('Kelola Akun Pengguna', 'Akun petugas laboratorium dan admin.'),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  controller: _cari,
+                  onChanged: (v) {
+                    setState(() {});
+                    _ubahCari(v);
+                  },
+                  textInputAction: TextInputAction.search,
+                  decoration: InputDecoration(
+                    hintText: 'Cari nama atau username',
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: _cari.text.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'Hapus pencarian',
+                            icon: const Icon(Icons.close),
+                            onPressed: () {
+                              _cari.clear();
+                              setState(() {});
+                              _jeda?.cancel();
+                              _muat(halaman: 1);
+                            },
+                          ),
+                  ),
                 ),
-              ),
-            ]),
-            SizedBox(
-              height: 4,
-              child: _memuat && _data != null ? const LinearProgressIndicator(color: Warna.brand700) : null,
+                const SizedBox(height: 10),
+                // Membungkus ke baris berikutnya pada layar sempit, sehingga tidak ada pil yang terpotong.
+                Wrap(spacing: 8, runSpacing: 8, children: [_pil(''), _pil('admin'), _pil('petugas')]),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        _data == null ? ' ' : '$total akun',
+                        style: const TextStyle(fontSize: 13, color: Warna.bodyLemah),
+                      ),
+                    ),
+                    Tooltip(
+                      message: total == 0
+                          ? 'Tidak ada akun untuk diunduh pada filter ini'
+                          : 'Unduh daftar sesuai filter sebagai Excel atau PDF',
+                      child: OutlinedButton.icon(
+                        // Tema membuat tombol selebar layar; di dalam baris lebarnya mengikuti isi.
+                        style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+                        onPressed: _mengunduh || _data == null || total == 0 ? null : _unduh,
+                        icon: _mengunduh
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(strokeWidth: 2, color: Warna.brand700),
+                              )
+                            : const Icon(Icons.download_outlined),
+                        label: Text(_mengunduh ? 'Menyiapkan...' : 'Unduh'),
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(
+                  height: 4,
+                  child: _memuat && _data != null ? const LinearProgressIndicator(color: Warna.brand700) : null,
+                ),
+                const SizedBox(height: 8),
+                isi,
+                const SizedBox(height: 12),
+                const KotakInfo(
+                  'Akun baru menerima email undangan dan membuat kata sandinya sendiri. Akun nonaktif dan '
+                  'akun yang dihapus tidak dapat dipakai untuk masuk.',
+                ),
+                const SizedBox(height: 12),
+                FilledButton.icon(
+                  onPressed: () => _buka(),
+                  icon: const Icon(Icons.add),
+                  label: const Text('Tambah Akun'),
+                ),
+              ],
             ),
-            const SizedBox(height: 8),
-            isi,
-            const SizedBox(height: 12),
-            const KotakInfo('Akun baru menerima email undangan dan membuat kata sandinya sendiri. Akun nonaktif dan '
-                'akun yang dihapus tidak dapat dipakai untuk masuk.'),
-            const SizedBox(height: 12),
-            FilledButton.icon(onPressed: () => _buka(), icon: const Icon(Icons.add), label: const Text('Tambah Akun')),
-          ]),
-        ),
-      ]),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -613,10 +777,24 @@ class _FormPenggunaState extends State<FormPengguna> {
 
   bool get _baru => widget.pengguna == null;
   bool get _menungguAktivasi => widget.pengguna?['menunggu_aktivasi'] == true;
-  bool get _akunSendiri =>
-      !_baru && widget.pengguna!['id_pengguna'] == SesiScope.of(context).pengguna?['id_pengguna'];
+  bool get _akunSendiri => !_baru && widget.pengguna!['id_pengguna'] == SesiScope.of(context).pengguna?['id_pengguna'];
   bool get _adaFotoTersimpan => widget.pengguna?['ada_foto'] == true;
   bool get _emailTerverifikasi => widget.pengguna?['email_terverifikasi'] == true;
+
+  /// Petugas yang sudah aktif dapat dihubungi admin; akun yang belum aktivasi atau nonaktif belum dapat menerima pesan.
+  bool get _dapatDihubungi =>
+      !_baru &&
+      widget.pengguna!['peran'] == 'petugas' &&
+      widget.pengguna!['status_aktif'] == true &&
+      !_menungguAktivasi;
+
+  Future<void> _hubungi() async {
+    final hasil = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(builder: (_) => FormPesanAdmin(penerima: widget.pengguna)),
+    );
+    if (hasil != null && mounted) pesan(context, hasil);
+  }
 
   String _awal(String kunci) => (widget.pengguna?[kunci] as String?) ?? '';
   String get _peranAwal => (widget.pengguna?['peran'] as String?) ?? 'petugas';
@@ -680,8 +858,11 @@ class _FormPenggunaState extends State<FormPengguna> {
       });
       return;
     }
-    final foto =
-        await ambilFoto(context, widget.pemilihFoto, pilihan == PilihanFoto.kamera ? ImageSource.camera : ImageSource.gallery);
+    final foto = await ambilFoto(
+      context,
+      widget.pemilihFoto,
+      pilihan == PilihanFoto.kamera ? ImageSource.camera : ImageSource.gallery,
+    );
     if (foto == null || !mounted) return;
     setState(() {
       _fotoIsi = foto.isi;
@@ -723,8 +904,7 @@ class _FormPenggunaState extends State<FormPengguna> {
       _infoSilakes = null;
     });
     try {
-      final r = await SesiScope.of(context)
-          .api
+      final r = await SesiScope.of(context).api
           .pegawaiSilakes(akun, idPengguna: widget.pengguna?['id_pengguna'] as int?);
       if (!mounted || nomor != _nomorSilakes) return;
       final email = r['email'] as String?;
@@ -760,22 +940,31 @@ class _FormPenggunaState extends State<FormPengguna> {
     if (_mencariSilakes) {
       return const Padding(
         padding: EdgeInsets.only(top: 8),
-        child: Row(children: [
-          SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Warna.brand700)),
-          SizedBox(width: 8),
-          Expanded(child: Text('Mencari pegawai di SiLAKES...', style: TextStyle(fontSize: 13, color: Warna.bodyLemah))),
-        ]),
+        child: Row(
+          children: [
+            SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Warna.brand700)),
+            SizedBox(width: 8),
+            Expanded(
+              child: Text('Mencari pegawai di SiLAKES...', style: TextStyle(fontSize: 13, color: Warna.bodyLemah)),
+            ),
+          ],
+        ),
       );
     }
     if (_infoSilakes == null) return const SizedBox.shrink();
     final warna = _infoSilakesGalat ? Warna.galatTeks : Warna.amanTeks;
     return Padding(
       padding: const EdgeInsets.only(top: 8),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(_infoSilakesGalat ? Icons.error_outline : Icons.check_circle_outline, size: 18, color: warna),
-        const SizedBox(width: 8),
-        Expanded(child: Text(_infoSilakes!, style: TextStyle(fontSize: 13, color: warna))),
-      ]),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(_infoSilakesGalat ? Icons.error_outline : Icons.check_circle_outline, size: 18, color: warna),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(_infoSilakes!, style: TextStyle(fontSize: 13, color: warna)),
+          ),
+        ],
+      ),
     );
   }
 
@@ -839,8 +1028,10 @@ class _FormPenggunaState extends State<FormPengguna> {
           builder: (context) => AlertDialog(
             icon: const Icon(Icons.mark_email_unread_outlined, size: 36, color: Warna.galatTeks),
             title: const Text('Akun dibuat, undangan belum terkirim'),
-            content: Text('${undangan['pesan']} Buka Ubah Akun pada akun ${data['username']}, lalu ketuk '
-                'Kirim Ulang Undangan.$fotoGagal'),
+            content: Text(
+              '${undangan['pesan']} Buka Ubah Akun pada akun ${data['username']}, lalu ketuk '
+              'Kirim Ulang Undangan.$fotoGagal',
+            ),
             actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Mengerti'))],
           ),
         );
@@ -848,8 +1039,8 @@ class _FormPenggunaState extends State<FormPengguna> {
         final teks = undangan != null
             ? 'Akun dibuat. ${undangan['pesan']}'
             : undanganDibatalkan
-                ? 'Perubahan akun disimpan. Undangan ke email lama dibatalkan; ketuk Kirim Ulang Undangan.'
-                : 'Perubahan akun disimpan.';
+            ? 'Perubahan akun disimpan. Undangan ke email lama dibatalkan; ketuk Kirim Ulang Undangan.'
+            : 'Perubahan akun disimpan.';
         pesan(context, teks + fotoGagal, galat: galatFoto != null);
       }
       if (mounted) Navigator.pop(context, true);
@@ -899,29 +1090,38 @@ class _FormPenggunaState extends State<FormPengguna> {
   Widget _bagianUndangan() {
     final sisa = sisaDetik(_kirimUlangPada);
     return Kartu(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const JudulKartu('Menunggu Aktivasi', ikon: Icons.mark_email_unread_outlined),
-        const SizedBox(height: 6),
-        Text(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const JudulKartu('Menunggu Aktivasi', ikon: Icons.mark_email_unread_outlined),
+          const SizedBox(height: 6),
+          Text(
             'Undangan berisi kode aktivasi dikirim ke ${_awal('email').isEmpty ? 'email akun' : _awal('email')}. '
             'Pengguna membuat kata sandinya sendiri; kode berlaku 72 jam.',
-            style: const TextStyle(fontSize: 13, color: Warna.body, height: 1.4)),
-        const SizedBox(height: 10),
-        OutlinedButton.icon(
-          onPressed: _mengirimUndangan || _proses || sisa > 0 ? null : _kirimUlangUndangan,
-          icon: _mengirimUndangan
-              ? const SizedBox(
-                  width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Warna.brand700))
-              : const Icon(Icons.send_outlined),
-          label: Text(sisa > 0 ? 'Kirim ulang dalam ${menitDetik(sisa)}' : 'Kirim Ulang Undangan'),
-        ),
-        if (_email.text != _awal('email'))
-          const Padding(
-            padding: EdgeInsets.only(top: 6),
-            child: Text('Simpan perubahan email terlebih dahulu agar undangan dikirim ke email baru.',
-                style: TextStyle(fontSize: 12, color: Warna.bodyLemah)),
+            style: const TextStyle(fontSize: 13, color: Warna.body, height: 1.4),
           ),
-      ]),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: _mengirimUndangan || _proses || sisa > 0 ? null : _kirimUlangUndangan,
+            icon: _mengirimUndangan
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: Warna.brand700),
+                  )
+                : const Icon(Icons.send_outlined),
+            label: Text(sisa > 0 ? 'Kirim ulang dalam ${menitDetik(sisa)}' : 'Kirim Ulang Undangan'),
+          ),
+          if (_email.text != _awal('email'))
+            const Padding(
+              padding: EdgeInsets.only(top: 6),
+              child: Text(
+                'Simpan perubahan email terlebih dahulu agar undangan dikirim ke email baru.',
+                style: TextStyle(fontSize: 12, color: Warna.bodyLemah),
+              ),
+            ),
+        ],
+      ),
     );
   }
 
@@ -932,8 +1132,8 @@ class _FormPenggunaState extends State<FormPengguna> {
     final pratinjau = _fotoIsi != null
         ? MemoryImage(_fotoIsi!)
         : _hapusFoto || _baru
-            ? null
-            : fotoAkun(context, widget.pengguna!);
+        ? null
+        : fotoAkun(context, widget.pengguna!);
     final adaFoto = pratinjau != null;
     return PopScope(
       canPop: !_berubah || _proses,
@@ -946,199 +1146,256 @@ class _FormPenggunaState extends State<FormPengguna> {
             key: _form,
             autovalidateMode: _sudahDicoba ? AutovalidateMode.onUserInteraction : AutovalidateMode.disabled,
             onChanged: () => setState(() {}),
-            child: ListView(children: [
-              KepalaSub(_baru ? 'Tambah Akun' : 'Ubah Akun'),
-              JudulHalaman(
+            child: ListView(
+              children: [
+                KepalaSub(_baru ? 'Tambah Akun' : 'Ubah Akun'),
+                JudulHalaman(
                   _baru ? 'Tambah Akun' : 'Ubah Akun',
                   _baru
                       ? 'Akun dibuat oleh admin; pengguna mengaktifkannya lewat email undangan.'
-                      : 'Ubah data akun ${_awal('username')}.'),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Row(children: [
-                    Avatar(fmt.inisial(_nama.text.trim().isEmpty ? '?' : _nama.text.trim()), ukuran: 64, foto: pratinjau),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(_keteranganFoto, style: const TextStyle(fontSize: 13, color: Warna.bodyLemah)),
-                        const SizedBox(height: 6),
-                        Tooltip(
-                          message: 'Kamera atau galeri. JPG atau PNG, paling besar 2 MB.',
-                          child: OutlinedButton.icon(
-                            onPressed: _proses ? null : _menuFoto,
-                            icon: const Icon(Icons.photo_camera_outlined),
-                            label: Text(adaFoto ? 'Ubah foto' : 'Tambah foto'),
+                      : 'Ubah data akun ${_awal('username')}.',
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Avatar(
+                            fmt.inisial(_nama.text.trim().isEmpty ? '?' : _nama.text.trim()),
+                            ukuran: 64,
+                            foto: pratinjau,
                           ),
-                        ),
-                      ]),
-                    ),
-                  ]),
-                  const SizedBox(height: 16),
-                  IsianBerlabel(
-                    'Nama',
-                    wajib: true,
-                    child: TextFormField(
-                      controller: _nama,
-                      textCapitalization: TextCapitalization.words,
-                      textInputAction: TextInputAction.next,
-                      maxLength: 100,
-                      decoration: isian('Nama lengkap pegawai beserta gelar').copyWith(counterText: ''),
-                      validator: (v) => (v ?? '').trim().isEmpty ? 'Nama wajib diisi.' : null,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  IsianBerlabel(
-                    'Username',
-                    wajib: true,
-                    child: TextFormField(
-                      controller: _username,
-                      textInputAction: TextInputAction.next,
-                      autocorrect: false,
-                      decoration: isian('Misalnya siti.aminah',
-                          'Dipakai untuk masuk. Huruf kecil, angka, titik, atau garis bawah; 3 sampai 50 karakter.'),
-                      validator: (v) {
-                        final t = (v ?? '').trim().toLowerCase();
-                        if (t.isEmpty) return 'Username wajib diisi.';
-                        return RegExp(r'^[a-z0-9._]{3,50}$').hasMatch(t) ? null : 'Format username tidak valid.';
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  IsianBerlabel(
-                    'Username pegawai SiLAKES',
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      TextFormField(
-                        controller: _akunSilakes,
-                        autocorrect: false,
-                        textInputAction: TextInputAction.next,
-                        onChanged: _ubahAkunSilakes,
-                        onFieldSubmitted: (_) => _cariPegawai(),
-                        decoration: isian('Misalnya nama@labkesmas',
-                                'Opsional. Email dan foto pegawai diambil dari SiLAKES (baca saja); email langsung '
-                                'terisi di bawah.')
-                            .copyWith(
-                          suffixIcon: IconButton(
-                            tooltip: 'Ambil email dari SiLAKES',
-                            onPressed: _mencariSilakes ? null : _cariPegawai,
-                            icon: const Icon(Icons.manage_search),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(_keteranganFoto, style: const TextStyle(fontSize: 13, color: Warna.bodyLemah)),
+                                const SizedBox(height: 6),
+                                Tooltip(
+                                  message: 'Kamera atau galeri. JPG atau PNG, paling besar 2 MB.',
+                                  child: OutlinedButton.icon(
+                                    onPressed: _proses ? null : _menuFoto,
+                                    icon: const Icon(Icons.photo_camera_outlined),
+                                    label: Text(adaFoto ? 'Ubah foto' : 'Tambah foto'),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                        validator: (v) {
-                          final t = (v ?? '').trim().toLowerCase();
-                          return t.isEmpty || RegExp(r'^[a-z0-9._@-]{3,60}$').hasMatch(t)
-                              ? null
-                              : 'Format username SiLAKES tidak valid.';
-                        },
+                        ],
                       ),
-                      _barisInfoSilakes(),
-                    ]),
-                  ),
-                  const SizedBox(height: 14),
-                  IsianBerlabel(
-                    'Email',
-                    wajib: true,
-                    child: TextFormField(
-                      controller: _email,
-                      // Email yang terverifikasi saat aktivasi akun tidak dapat diubah admin.
-                      enabled: !_emailTerverifikasi,
-                      // Isian nonaktif tetap terbaca jelas (kontras teks biasa), karena isinya informasi penting.
-                      style: const TextStyle(color: Warna.body),
-                      keyboardType: TextInputType.emailAddress,
-                      textInputAction: TextInputAction.next,
-                      autocorrect: false,
-                      decoration: isian(
-                        'Email pegawai, misalnya nama@gmail.com',
-                        _emailTerverifikasi
-                            ? 'Email terverifikasi saat aktivasi akun, sehingga tidak dapat diubah.'
-                            : 'Undangan aktivasi dan kode OTP dikirim ke email ini. Terisi otomatis bila username '
-                                'pegawai SiLAKES diisi.',
-                      ).copyWith(
-                        helperStyle: _emailTerverifikasi ? const TextStyle(color: Warna.amanTeks) : null,
-                        suffixIcon: _emailTerverifikasi
-                            ? const Tooltip(
-                                message: 'Email terverifikasi',
-                                child: Icon(Icons.verified_outlined, color: Warna.amanTeks),
+                      const SizedBox(height: 16),
+                      IsianBerlabel(
+                        'Nama',
+                        wajib: true,
+                        child: TextFormField(
+                          controller: _nama,
+                          textCapitalization: TextCapitalization.words,
+                          textInputAction: TextInputAction.next,
+                          maxLength: 100,
+                          decoration: isian('Nama lengkap pegawai beserta gelar').copyWith(counterText: ''),
+                          validator: (v) => (v ?? '').trim().isEmpty ? 'Nama wajib diisi.' : null,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      IsianBerlabel(
+                        'Username',
+                        wajib: true,
+                        child: TextFormField(
+                          controller: _username,
+                          textInputAction: TextInputAction.next,
+                          autocorrect: false,
+                          decoration: isian(
+                            'Misalnya siti.aminah',
+                            'Dipakai untuk masuk. Huruf kecil, angka, titik, atau garis bawah; 3 sampai 50 karakter.',
+                          ),
+                          validator: (v) {
+                            final t = (v ?? '').trim().toLowerCase();
+                            if (t.isEmpty) return 'Username wajib diisi.';
+                            return RegExp(r'^[a-z0-9._]{3,50}$').hasMatch(t) ? null : 'Format username tidak valid.';
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      IsianBerlabel(
+                        'Username pegawai SiLAKES',
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            TextFormField(
+                              controller: _akunSilakes,
+                              autocorrect: false,
+                              textInputAction: TextInputAction.next,
+                              onChanged: _ubahAkunSilakes,
+                              onFieldSubmitted: (_) => _cariPegawai(),
+                              decoration:
+                                  isian(
+                                    'Misalnya nama@labkesmas',
+                                    'Opsional. Email dan foto pegawai diambil dari SiLAKES (baca saja); email langsung '
+                                        'terisi di bawah.',
+                                  ).copyWith(
+                                    suffixIcon: IconButton(
+                                      tooltip: 'Ambil email dari SiLAKES',
+                                      onPressed: _mencariSilakes ? null : _cariPegawai,
+                                      icon: const Icon(Icons.manage_search),
+                                    ),
+                                  ),
+                              validator: (v) {
+                                final t = (v ?? '').trim().toLowerCase();
+                                return t.isEmpty || RegExp(r'^[a-z0-9._@-]{3,60}$').hasMatch(t)
+                                    ? null
+                                    : 'Format username SiLAKES tidak valid.';
+                              },
+                            ),
+                            _barisInfoSilakes(),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      IsianBerlabel(
+                        'Email',
+                        wajib: true,
+                        child: TextFormField(
+                          controller: _email,
+                          // Email yang terverifikasi saat aktivasi akun tidak dapat diubah admin.
+                          enabled: !_emailTerverifikasi,
+                          // Isian nonaktif tetap terbaca jelas (kontras teks biasa), karena isinya informasi penting.
+                          style: const TextStyle(color: Warna.body),
+                          keyboardType: TextInputType.emailAddress,
+                          textInputAction: TextInputAction.next,
+                          autocorrect: false,
+                          decoration:
+                              isian(
+                                'Email pegawai, misalnya nama@gmail.com',
+                                _emailTerverifikasi
+                                    ? 'Email terverifikasi saat aktivasi akun, sehingga tidak dapat diubah.'
+                                    : 'Undangan aktivasi dan kode OTP dikirim ke email ini. Terisi otomatis bila username '
+                                          'pegawai SiLAKES diisi.',
+                              ).copyWith(
+                                helperStyle: _emailTerverifikasi ? const TextStyle(color: Warna.amanTeks) : null,
+                                suffixIcon: _emailTerverifikasi
+                                    ? const Tooltip(
+                                        message: 'Email terverifikasi',
+                                        child: Icon(Icons.verified_outlined, color: Warna.amanTeks),
+                                      )
+                                    : null,
+                              ),
+                          validator: (v) {
+                            if (_emailTerverifikasi) return null;
+                            final t = (v ?? '').trim();
+                            if (t.isEmpty) return 'Email wajib diisi.';
+                            return _polaEmail.hasMatch(t) ? null : 'Format email tidak valid.';
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      const LabelIsian('Peran', wajib: true),
+                      const SizedBox(height: 2),
+                      SegmentedButton<String>(
+                        segments: const [
+                          ButtonSegment(value: 'petugas', label: Text('Petugas')),
+                          ButtonSegment(value: 'admin', label: Text('Admin')),
+                        ],
+                        selected: {_peran},
+                        showSelectedIcon: false,
+                        style: SegmentedButton.styleFrom(
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
+                          selectedBackgroundColor: Warna.brand50,
+                          selectedForegroundColor: Warna.brand700,
+                          foregroundColor: Warna.body,
+                          backgroundColor: Warna.permukaan,
+                          side: const BorderSide(color: Warna.garis),
+                          minimumSize: const Size.fromHeight(44),
+                        ),
+                        onSelectionChanged: _akunSendiri ? null : (s) => setState(() => _peran = s.first),
+                      ),
+                      if (_akunSendiri)
+                        const Padding(
+                          padding: EdgeInsets.only(top: 6),
+                          child: Text(
+                            'Peran akun Anda sendiri tidak dapat diubah, agar menu admin tidak terkunci.',
+                            style: TextStyle(fontSize: 12, color: Warna.bodyLemah),
+                          ),
+                        ),
+                      const SizedBox(height: 16),
+                      if (_baru)
+                        const KotakInfo(
+                          'Admin tidak mengisi kata sandi. Setelah akun disimpan, email undangan berisi '
+                          'username dan kode aktivasi dikirim ke email akun. Kode berlaku 72 jam, dan pengguna membuat '
+                          'kata sandinya sendiri.',
+                          ikon: Icons.mark_email_read_outlined,
+                        )
+                      else if (_menungguAktivasi)
+                        _bagianUndangan(),
+                      const SizedBox(height: 12),
+                      BarisReset(
+                        onReset: _proses || !_berubah ? null : _reset,
+                        keteranganReset: _baru
+                            ? 'Kosongkan semua isian dan foto'
+                            : 'Kembalikan isian dan foto ke data tersimpan',
+                      ),
+                      const SizedBox(height: 8),
+                      FilledButton(
+                        onPressed: _proses || (!_baru && !_berubah) ? null : _simpan,
+                        child: _proses
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
                               )
-                            : null,
+                            : Text(_baru ? 'Simpan dan Kirim Undangan' : 'Simpan Perubahan'),
                       ),
-                      validator: (v) {
-                        if (_emailTerverifikasi) return null;
-                        final t = (v ?? '').trim();
-                        if (t.isEmpty) return 'Email wajib diisi.';
-                        return _polaEmail.hasMatch(t) ? null : 'Format email tidak valid.';
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  const LabelIsian('Peran', wajib: true),
-                  const SizedBox(height: 2),
-                  SegmentedButton<String>(
-                    segments: const [
-                      ButtonSegment(value: 'petugas', label: Text('Petugas')),
-                      ButtonSegment(value: 'admin', label: Text('Admin')),
+                      if (_dapatDihubungi) ...[
+                        const SizedBox(height: 24),
+                        const Divider(color: Warna.garis),
+                        const SizedBox(height: 8),
+                        const Text('Hubungi petugas', style: TextStyle(fontWeight: FontWeight.w600)),
+                        const SizedBox(height: 4),
+                        const Text(
+                          'Kirim pesan atau teguran ke petugas ini. Pesan masuk ke lonceng dan notifikasi ponselnya, '
+                          'dan petugas dapat membalasnya.',
+                          style: TextStyle(fontSize: 13, color: Warna.bodyLemah),
+                        ),
+                        const SizedBox(height: 8),
+                        OutlinedButton.icon(
+                          onPressed: _proses ? null : _hubungi,
+                          icon: const Icon(Icons.mail_outline),
+                          label: const Text('Kirim Pesan ke Petugas'),
+                        ),
+                      ],
+                      if (!_baru && !_akunSendiri) ...[
+                        const SizedBox(height: 24),
+                        const Divider(color: Warna.garis),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'Hapus akun',
+                          style: TextStyle(fontWeight: FontWeight.w600, color: Warna.galatTeks),
+                        ),
+                        const SizedBox(height: 4),
+                        const Text(
+                          'Akun hilang dari daftar dan tidak dapat dipakai masuk. Riwayat tindak lanjutnya tetap '
+                          'tersimpan dan tetap menyebut nama pengguna ini.',
+                          style: TextStyle(fontSize: 13, color: Warna.bodyLemah),
+                        ),
+                        const SizedBox(height: 8),
+                        OutlinedButton.icon(
+                          onPressed: _proses ? null : _hapusAkun,
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Warna.galatTeks,
+                            side: const BorderSide(color: Warna.galatTeks),
+                          ),
+                          icon: const Icon(Icons.delete_outline),
+                          label: const Text('Hapus Akun'),
+                        ),
+                      ],
                     ],
-                    selected: {_peran},
-                    showSelectedIcon: false,
-                    style: SegmentedButton.styleFrom(
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
-                      selectedBackgroundColor: Warna.brand50,
-                      selectedForegroundColor: Warna.brand700,
-                      foregroundColor: Warna.body,
-                      backgroundColor: Warna.permukaan,
-                      side: const BorderSide(color: Warna.garis),
-                      minimumSize: const Size.fromHeight(44),
-                    ),
-                    onSelectionChanged: _akunSendiri ? null : (s) => setState(() => _peran = s.first),
                   ),
-                  if (_akunSendiri)
-                    const Padding(
-                      padding: EdgeInsets.only(top: 6),
-                      child: Text('Peran akun Anda sendiri tidak dapat diubah, agar menu admin tidak terkunci.',
-                          style: TextStyle(fontSize: 12, color: Warna.bodyLemah)),
-                    ),
-                  const SizedBox(height: 16),
-                  if (_baru)
-                    const KotakInfo('Admin tidak mengisi kata sandi. Setelah akun disimpan, email undangan berisi '
-                        'username dan kode aktivasi dikirim ke email akun. Kode berlaku 72 jam, dan pengguna membuat '
-                        'kata sandinya sendiri.', ikon: Icons.mark_email_read_outlined)
-                  else if (_menungguAktivasi)
-                    _bagianUndangan(),
-                  const SizedBox(height: 12),
-                  BarisReset(
-                    onReset: _proses || !_berubah ? null : _reset,
-                    keteranganReset: _baru ? 'Kosongkan semua isian dan foto' : 'Kembalikan isian dan foto ke data tersimpan',
-                  ),
-                  const SizedBox(height: 8),
-                  FilledButton(
-                    onPressed: _proses || (!_baru && !_berubah) ? null : _simpan,
-                    child: _proses
-                        ? const SizedBox(
-                            width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
-                        : Text(_baru ? 'Simpan dan Kirim Undangan' : 'Simpan Perubahan'),
-                  ),
-                  if (!_baru && !_akunSendiri) ...[
-                    const SizedBox(height: 24),
-                    const Divider(color: Warna.garis),
-                    const SizedBox(height: 8),
-                    const Text('Hapus akun', style: TextStyle(fontWeight: FontWeight.w600, color: Warna.galatTeks)),
-                    const SizedBox(height: 4),
-                    const Text(
-                        'Akun hilang dari daftar dan tidak dapat dipakai masuk. Riwayat tindak lanjutnya tetap '
-                        'tersimpan dan tetap menyebut nama pengguna ini.',
-                        style: TextStyle(fontSize: 13, color: Warna.bodyLemah)),
-                    const SizedBox(height: 8),
-                    OutlinedButton.icon(
-                      onPressed: _proses ? null : _hapusAkun,
-                      style: OutlinedButton.styleFrom(
-                          foregroundColor: Warna.galatTeks, side: const BorderSide(color: Warna.galatTeks)),
-                      icon: const Icon(Icons.delete_outline),
-                      label: const Text('Hapus Akun'),
-                    ),
-                  ],
-                ]),
-              ),
-            ]),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -1178,30 +1435,35 @@ class _DialogHapusAkunState extends State<_DialogHapusAkun> {
       icon: const Icon(Icons.delete_outline, size: 36, color: Warna.galatTeks),
       title: Text('Hapus akun ${p['username']}?'),
       content: SingleChildScrollView(
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('${p['nama']} tidak dapat masuk lagi dan hilang dari daftar akun. Data akun diarsipkan beserta alasan, '
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              '${p['nama']} tidak dapat masuk lagi dan hilang dari daftar akun. Data akun diarsipkan beserta alasan, '
               'nama admin, dan waktunya.',
-              style: const TextStyle(fontSize: 14, height: 1.4)),
-          const SizedBox(height: 14),
-          IsianBerlabel(
-            'Alasan menghapus',
-            wajib: true,
-            child: TextField(
-              controller: _alasan,
-              autofocus: true,
-              minLines: 2,
-              maxLines: 4,
-              maxLength: 500,
-              textCapitalization: TextCapitalization.sentences,
-              onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(
-                hintText: 'Misalnya: pegawai pindah tugas ke puskesmas lain',
-                errorText: _dicoba ? _galat : null,
-                errorMaxLines: 2,
+              style: const TextStyle(fontSize: 14, height: 1.4),
+            ),
+            const SizedBox(height: 14),
+            IsianBerlabel(
+              'Alasan menghapus',
+              child: TextField(
+                controller: _alasan,
+                autofocus: true,
+                minLines: 2,
+                maxLines: 4,
+                maxLength: 500,
+                textCapitalization: TextCapitalization.sentences,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  hintText: 'Misalnya: pegawai pindah tugas ke puskesmas lain',
+                  errorText: _dicoba ? _galat : null,
+                  errorMaxLines: 2,
+                ),
               ),
             ),
-          ),
-        ]),
+          ],
+        ),
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Batal')),
@@ -1247,13 +1509,15 @@ class _HalamanAmbangState extends State<HalamanAmbang> {
   }
 
   Widget _aturan(String kiri, String kanan, bool isi) => Padding(
-        padding: const EdgeInsets.only(top: 8),
-        child: Row(children: [
-          Lencana(kiri, isi: isi),
-          const SizedBox(width: 8),
-          Expanded(child: Text('→ $kanan', style: const TextStyle(fontSize: 14))),
-        ]),
-      );
+    padding: const EdgeInsets.only(top: 8),
+    child: Row(
+      children: [
+        Lencana(kiri, isi: isi),
+        const SizedBox(width: 8),
+        Expanded(child: Text('→ $kanan', style: const TextStyle(fontSize: 14))),
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -1265,70 +1529,98 @@ class _HalamanAmbangState extends State<HalamanAmbang> {
             final nilai = _nilai ?? (m['ambang'] as num).toDouble();
             // Dibandingkan pada dua desimal, sama dengan nilai yang dikirim ke layanan.
             final berubah = _nilai != null && fmt.peluang(_nilai!) != fmt.peluang(m['ambang'] as num);
-            return ListView(children: [
-              const KepalaSub('Atur Ambang Deteksi'),
-              const JudulHalaman('Atur Ambang Deteksi', 'Ambang peluang yang memisahkan status hasil deteksi.'),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Kartu(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      const JudulKartu('Model Aktif'),
-                      const SizedBox(height: 4),
-                      const BarisNilai('Algoritme', 'XGBoost'),
-                      BarisNilai('Versi model', '${m['versi']}'),
-                      BarisNilai('Ambang saat ini', fmt.peluang(m['ambang'] as num), garis: false),
-                    ]),
-                  ),
-                  const SizedBox(height: 12),
-                  Kartu(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const LabelIsian('Nilai Ambang', wajib: true,
-                          gaya: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Warna.brand900)),
-                      Center(
-                        child: Text(fmt.peluang(nilai),
-                            style: const TextStyle(
-                                fontSize: 44, fontWeight: FontWeight.w700, color: Warna.brand900, fontFeatures: angkaTabular)),
+            return ListView(
+              children: [
+                const KepalaSub('Atur Ambang Deteksi'),
+                const JudulHalaman('Atur Ambang Deteksi', 'Ambang peluang yang memisahkan status hasil deteksi.'),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Kartu(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const JudulKartu('Model Aktif'),
+                            const SizedBox(height: 4),
+                            const BarisNilai('Algoritme', 'XGBoost'),
+                            BarisNilai('Versi model', '${m['versi']}'),
+                            BarisNilai('Ambang saat ini', fmt.peluang(m['ambang'] as num), garis: false),
+                          ],
+                        ),
                       ),
-                      Slider(
-                        value: nilai,
-                        min: 0,
-                        max: 1,
-                        divisions: 100,
-                        activeColor: Warna.brand700,
-                        label: fmt.peluang(nilai),
-                        onChanged: (v) => setState(() => _nilai = v),
+                      const SizedBox(height: 12),
+                      Kartu(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const LabelIsian(
+                              'Nilai Ambang',
+                              gaya: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Warna.brand900),
+                            ),
+                            Center(
+                              child: Text(
+                                fmt.peluang(nilai),
+                                style: const TextStyle(
+                                  fontSize: 44,
+                                  fontWeight: FontWeight.w700,
+                                  color: Warna.brand900,
+                                  fontFeatures: angkaTabular,
+                                ),
+                              ),
+                            ),
+                            Slider(
+                              value: nilai,
+                              min: 0,
+                              max: 1,
+                              divisions: 100,
+                              activeColor: Warna.brand700,
+                              label: fmt.peluang(nilai),
+                              onChanged: (v) => setState(() => _nilai = v),
+                            ),
+                            const Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text('0,00', style: TextStyle(color: Warna.bodyLemah, fontSize: 12)),
+                                Text('0,50', style: TextStyle(color: Warna.bodyLemah, fontSize: 12)),
+                                Text('1,00', style: TextStyle(color: Warna.bodyLemah, fontSize: 12)),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            _aturan('Peluang > ambang', 'Perlu ditinjau', true),
+                            _aturan('Peluang ≤ ambang', 'Tidak ada indikasi', false),
+                          ],
+                        ),
                       ),
-                      const Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                        Text('0,00', style: TextStyle(color: Warna.bodyLemah, fontSize: 12)),
-                        Text('0,50', style: TextStyle(color: Warna.bodyLemah, fontSize: 12)),
-                        Text('1,00', style: TextStyle(color: Warna.bodyLemah, fontSize: 12)),
-                      ]),
-                      const SizedBox(height: 4),
-                      _aturan('Peluang > ambang', 'Perlu ditinjau', true),
-                      _aturan('Peluang ≤ ambang', 'Tidak ada indikasi', false),
-                    ]),
+                      const SizedBox(height: 12),
+                      const KotakInfo(
+                        'Nilai awal ambang adalah 0,50. Ambang baru digunakan pada sinkronisasi berikutnya.',
+                        ikon: Icons.warning_amber_outlined,
+                      ),
+                      const SizedBox(height: 8),
+                      BarisReset(
+                        adaWajib: false,
+                        // Reset mengembalikan slider ke ambang tersimpan, yaitu nilai sebelum digeser.
+                        onReset: _proses || !berubah ? null : () => setState(() => _nilai = null),
+                        keteranganReset: 'Kembalikan ke ambang tersimpan ${fmt.peluang(m['ambang'] as num)}',
+                      ),
+                      const SizedBox(height: 8),
+                      FilledButton(
+                        onPressed: _proses || !berubah ? null : _simpan,
+                        child: _proses
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+                              )
+                            : const Text('Simpan Ambang'),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 12),
-                  const KotakInfo('Nilai awal ambang adalah 0,50. Ambang baru digunakan pada sinkronisasi berikutnya.',
-                      ikon: Icons.warning_amber_outlined),
-                  const SizedBox(height: 8),
-                  BarisReset(
-                    // Reset mengembalikan slider ke ambang tersimpan, yaitu nilai sebelum digeser.
-                    onReset: _proses || !berubah ? null : () => setState(() => _nilai = null),
-                    keteranganReset: 'Kembalikan ke ambang tersimpan ${fmt.peluang(m['ambang'] as num)}',
-                  ),
-                  const SizedBox(height: 8),
-                  FilledButton(
-                    onPressed: _proses || !berubah ? null : _simpan,
-                    child: _proses
-                        ? const SizedBox(
-                            width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
-                        : const Text('Simpan Ambang'),
-                  ),
-                ]),
-              ),
-            ]);
+                ),
+              ],
+            );
           },
         ),
       ),
@@ -1410,116 +1702,168 @@ class _HalamanSinkronisasiState extends State<HalamanSinkronisasi> {
   }
 
   Widget _status() => switch (_tahap) {
-        _Tahap.menunggu => const Text('Menunggu', style: TextStyle(fontSize: 12, color: Warna.bodyLemah)),
-        _Tahap.berjalan => const SizedBox(
-            width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Warna.brand700)),
-        _Tahap.selesai =>
-          const Text('Selesai', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Warna.amanTeks)),
-        _Tahap.gagal =>
-          const Text('Gagal', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Warna.galatTeks)),
-      };
+    _Tahap.menunggu => const Text('Menunggu', style: TextStyle(fontSize: 12, color: Warna.bodyLemah)),
+    _Tahap.berjalan => const SizedBox(
+      width: 16,
+      height: 16,
+      child: CircularProgressIndicator(strokeWidth: 2, color: Warna.brand700),
+    ),
+    _Tahap.selesai => const Text(
+      'Selesai',
+      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Warna.amanTeks),
+    ),
+    _Tahap.gagal => const Text(
+      'Gagal',
+      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Warna.galatTeks),
+    ),
+  };
 
   @override
   Widget build(BuildContext context) {
     final h = _hasil;
     final t = _terakhir;
-    return ListView(children: [
-      KepalaSub('Sinkronisasi Data', kembali: widget.kembali),
-      const JudulHalaman('Sinkronisasi Data', 'Surat hasil baru dibaca dari SiLAKES, lalu diproses oleh model.'),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Kartu(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              const JudulKartu('Tahapan Proses'),
-              const SizedBox(height: 8),
-              for (final (i, (judul, sub)) in _tahapan.indexed)
-                IntrinsicHeight(
-                  child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    SizedBox(
-                      width: 24,
-                      child: Column(children: [
-                        Icon(_tahap == _Tahap.selesai ? Icons.radio_button_checked : Icons.radio_button_unchecked,
-                            size: 20, color: Warna.brand700),
-                        if (i < _tahapan.length - 1) Expanded(child: Container(width: 2, color: Warna.brand700)),
-                      ]),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(judul, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
-                          Text(i == 4 && _ambang != null ? 'Peluang dibandingkan dengan ambang ${fmt.peluang(_ambang!)}' : sub,
-                              style: const TextStyle(fontSize: 12, color: Warna.bodyLemah)),
-                        ]),
+    return ListView(
+      children: [
+        KepalaSub('Sinkronisasi Data', kembali: widget.kembali),
+        const JudulHalaman('Sinkronisasi Data', 'Surat hasil baru dibaca dari SiLAKES, lalu diproses oleh model.'),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Kartu(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const JudulKartu('Tahapan Proses'),
+                    const SizedBox(height: 8),
+                    for (final (i, (judul, sub)) in _tahapan.indexed)
+                      IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            SizedBox(
+                              width: 24,
+                              child: Column(
+                                children: [
+                                  Icon(
+                                    _tahap == _Tahap.selesai
+                                        ? Icons.radio_button_checked
+                                        : Icons.radio_button_unchecked,
+                                    size: 20,
+                                    color: Warna.brand700,
+                                  ),
+                                  if (i < _tahapan.length - 1)
+                                    Expanded(child: Container(width: 2, color: Warna.brand700)),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.only(bottom: 12),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(judul, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                                    Text(
+                                      i == 4 && _ambang != null
+                                          ? 'Peluang dibandingkan dengan ambang ${fmt.peluang(_ambang!)}'
+                                          : sub,
+                                      style: const TextStyle(fontSize: 12, color: Warna.bodyLemah),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            _status(),
+                          ],
+                        ),
                       ),
-                    ),
-                    _status(),
-                  ]),
+                  ],
                 ),
-            ]),
-          ),
-          const SizedBox(height: 12),
-          FilledButton.icon(
-            onPressed: _tahap == _Tahap.berjalan ? null : _mulai,
-            icon: const Icon(Icons.sync),
-            label: Text(_tahap == _Tahap.berjalan ? 'Sinkronisasi berjalan...' : 'Mulai Sinkronisasi'),
-          ),
-          if (_tahap == _Tahap.berjalan) ...[
-            const SizedBox(height: 6),
-            const Text('Proses dapat berlangsung beberapa menit. Jangan tutup aplikasi.',
-                style: TextStyle(fontSize: 13, color: Warna.bodyLemah)),
-          ],
-          if (_galat != null) ...[
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: Warna.galatLatar, borderRadius: BorderRadius.circular(radius)),
-              child: Text(_galat!, style: const TextStyle(color: Warna.galatTeks)),
-            ),
-          ],
-          if (h != null && h['ada_data_baru'] != true) ...[
-            const SizedBox(height: 12),
-            const KotakInfo('Tidak ada surat hasil baru sejak sinkronisasi terakhir.'),
-          ],
-          const SizedBox(height: 12),
-          Kartu(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              JudulKartu('Ringkasan Sinkronisasi',
-                  kanan: t == null
-                      ? null
-                      : const Text('Berhasil',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Warna.amanTeks))),
-              const SizedBox(height: 4),
-              if (t == null && h == null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(_memuatTerakhir ? 'Memuat ringkasan sinkronisasi terakhir...' : 'Belum ada sinkronisasi yang berhasil.',
-                      style: const TextStyle(color: Warna.bodyLemah)),
-                )
-              else if (h != null) ...[
-                // Hasil sinkronisasi yang baru saja dijalankan.
-                BarisNilai('Surat hasil baru', '${h['surat_baru']}'),
-                BarisNilai('Profil diproses', '${h['profil_diproses']}'),
-                BarisNilai('Perlu ditinjau', '${h['perlu_ditinjau']}'),
-                BarisNilai('Tidak ada indikasi', '${h['tidak_ada_indikasi']}'),
-                BarisNilai(
-                    'Waktu',
-                    rentangWaktu((h['log'] as Json)['waktu_mulai'] as String?,
-                        (h['log'] as Json)['waktu_selesai'] as String?),
-                    garis: false),
-              ] else if (t != null) ...[
-                BarisNilai('Profil diproses', '${t['jumlah_profil']}'),
-                BarisNilai('Perlu ditinjau', '${t['perlu_ditinjau']}'),
-                BarisNilai('Tidak ada indikasi', '${t['tidak_ada_indikasi']}'),
-                BarisNilai('Waktu', rentangWaktu(t['waktu_mulai'] as String?, t['waktu_selesai'] as String?),
-                    garis: false),
+              ),
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: _tahap == _Tahap.berjalan ? null : _mulai,
+                icon: const Icon(Icons.sync),
+                label: Text(_tahap == _Tahap.berjalan ? 'Sinkronisasi berjalan...' : 'Mulai Sinkronisasi'),
+              ),
+              if (_tahap == _Tahap.berjalan) ...[
+                const SizedBox(height: 6),
+                const Text(
+                  'Proses dapat berlangsung beberapa menit. Jangan tutup aplikasi.',
+                  style: TextStyle(fontSize: 13, color: Warna.bodyLemah),
+                ),
               ],
-            ]),
+              if (_galat != null) ...[
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: Warna.galatLatar, borderRadius: BorderRadius.circular(radius)),
+                  child: Text(_galat!, style: const TextStyle(color: Warna.galatTeks)),
+                ),
+              ],
+              if (h != null && h['ada_data_baru'] != true) ...[
+                const SizedBox(height: 12),
+                const KotakInfo('Tidak ada surat hasil baru sejak sinkronisasi terakhir.'),
+              ],
+              const SizedBox(height: 12),
+              Kartu(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    JudulKartu(
+                      'Ringkasan Sinkronisasi',
+                      kanan: t == null
+                          ? null
+                          : const Text(
+                              'Berhasil',
+                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Warna.amanTeks),
+                            ),
+                    ),
+                    const SizedBox(height: 4),
+                    if (t == null && h == null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text(
+                          _memuatTerakhir
+                              ? 'Memuat ringkasan sinkronisasi terakhir...'
+                              : 'Belum ada sinkronisasi yang berhasil.',
+                          style: const TextStyle(color: Warna.bodyLemah),
+                        ),
+                      )
+                    else if (h != null) ...[
+                      // Hasil sinkronisasi yang baru saja dijalankan.
+                      BarisNilai('Surat hasil baru', '${h['surat_baru']}'),
+                      BarisNilai('Profil diproses', '${h['profil_diproses']}'),
+                      BarisNilai('Perlu ditinjau', '${h['perlu_ditinjau']}'),
+                      BarisNilai('Tidak ada indikasi', '${h['tidak_ada_indikasi']}'),
+                      BarisNilai(
+                        'Waktu',
+                        rentangWaktu(
+                          (h['log'] as Json)['waktu_mulai'] as String?,
+                          (h['log'] as Json)['waktu_selesai'] as String?,
+                        ),
+                        garis: false,
+                      ),
+                    ] else if (t != null) ...[
+                      BarisNilai('Profil diproses', '${t['jumlah_profil']}'),
+                      BarisNilai('Perlu ditinjau', '${t['perlu_ditinjau']}'),
+                      BarisNilai('Tidak ada indikasi', '${t['tidak_ada_indikasi']}'),
+                      BarisNilai(
+                        'Waktu',
+                        rentangWaktu(t['waktu_mulai'] as String?, t['waktu_selesai'] as String?),
+                        garis: false,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
           ),
-        ]),
-      ),
-    ]);
+        ),
+      ],
+    );
   }
 }

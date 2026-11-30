@@ -103,129 +103,143 @@ class _HalamanMasukState extends State<HalamanMasuk> {
     return Scaffold(
       backgroundColor: Warna.permukaan,
       body: SafeArea(
-        child: Column(children: [
-          Expanded(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 420),
-                  child: Form(
-                    key: _form,
-                    autovalidateMode: _sudahDicoba ? AutovalidateMode.onUserInteraction : AutovalidateMode.disabled,
-                    onChanged: () => setState(() {}),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      const Center(child: Logo(ukuran: 96)),
-                      const SizedBox(height: 14),
-                      const Text('SiLAKES Analyzer',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Warna.brand900)),
-                      const SizedBox(height: 4),
-                      const Text('Deteksi Anomali Pra-Analitik Laboratorium Klinis',
-                          textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: Warna.bodyLemah)),
-                      const SizedBox(height: 28),
-                      IsianBerlabel(
-                        'Username',
-                        wajib: true,
-                        child: TextFormField(
-                          controller: _username,
-                          autofillHints: const [AutofillHints.username],
-                          textInputAction: TextInputAction.next,
-                          decoration: const InputDecoration(
-                            hintText: 'Masukkan username akun Anda',
-                            prefixIcon: Icon(Icons.person_outline),
+        child: Column(
+          children: [
+            Expanded(
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 420),
+                    child: Form(
+                      key: _form,
+                      autovalidateMode: _sudahDicoba ? AutovalidateMode.onUserInteraction : AutovalidateMode.disabled,
+                      onChanged: () => setState(() {}),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const Center(child: Logo(ukuran: 96)),
+                          const SizedBox(height: 14),
+                          const Text(
+                            'SiLAKES Analyzer',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Warna.brand900),
                           ),
-                          validator: (v) => (v ?? '').trim().isEmpty ? 'Username wajib diisi.' : null,
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      IsianBerlabel(
-                        'Kata sandi',
-                        wajib: true,
-                        child: TextFormField(
-                          controller: _sandi,
-                          obscureText: !_tampilSandi,
-                          autofillHints: const [AutofillHints.password],
-                          onFieldSubmitted: (_) => _masuk(),
-                          validator: (v) => (v ?? '').isEmpty ? 'Kata sandi wajib diisi.' : null,
-                          decoration: InputDecoration(
-                            hintText: 'Masukkan kata sandi akun Anda',
-                            prefixIcon: const Icon(Icons.lock_outline),
-                            suffixIcon: IconButton(
-                              tooltip: _tampilSandi ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi',
-                              icon: Icon(_tampilSandi ? Icons.visibility_outlined : Icons.visibility_off_outlined),
-                              onPressed: () => setState(() => _tampilSandi = !_tampilSandi),
+                          const SizedBox(height: 4),
+                          const Text(
+                            'Deteksi Anomali Pra-Analitik Laboratorium Klinis',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(fontSize: 14, color: Warna.bodyLemah),
+                          ),
+                          const SizedBox(height: 28),
+                          IsianBerlabel(
+                            'Username',
+                            child: TextFormField(
+                              controller: _username,
+                              autofillHints: const [AutofillHints.username],
+                              textInputAction: TextInputAction.next,
+                              decoration: const InputDecoration(
+                                hintText: 'Masukkan username akun Anda',
+                                prefixIcon: Icon(Icons.person_outline),
+                              ),
+                              validator: (v) => (v ?? '').trim().isEmpty ? 'Username wajib diisi.' : null,
                             ),
                           ),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Row(children: [
-                        Expanded(
-                          child: Tooltip(
-                            message: 'Tetap masuk setelah aplikasi ditutup dan isi username otomatis',
-                            child: CheckboxListTile(
-                              value: _ingat,
-                              onChanged: _proses ? null : (v) => setState(() => _ingat = v ?? false),
-                              title: const Text('Ingat saya', style: TextStyle(fontSize: 14)),
-                              controlAffinity: ListTileControlAffinity.leading,
-                              contentPadding: EdgeInsets.zero,
-                              visualDensity: VisualDensity.compact,
-                              activeColor: Warna.brand700,
+                          const SizedBox(height: 14),
+                          IsianBerlabel(
+                            'Kata sandi',
+                            child: TextFormField(
+                              controller: _sandi,
+                              obscureText: !_tampilSandi,
+                              autofillHints: const [AutofillHints.password],
+                              onFieldSubmitted: (_) => _masuk(),
+                              validator: (v) => (v ?? '').isEmpty ? 'Kata sandi wajib diisi.' : null,
+                              decoration: InputDecoration(
+                                hintText: 'Masukkan kata sandi akun Anda',
+                                prefixIcon: const Icon(Icons.lock_outline),
+                                suffixIcon: IconButton(
+                                  tooltip: _tampilSandi ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi',
+                                  icon: Icon(_tampilSandi ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                                  onPressed: () => setState(() => _tampilSandi = !_tampilSandi),
+                                ),
+                              ),
                             ),
                           ),
-                        ),
-                        TextButton(
-                          onPressed: _proses ? null : _lupaSandi,
-                          style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
-                          child: const Text('Lupa kata sandi?'),
-                        ),
-                      ]),
-                      if (galat != null) ...[const SizedBox(height: 10), KotakPesan(galat)],
-                      if (galat == null && (_info ?? sesiInfo) != null) ...[
-                        const SizedBox(height: 10),
-                        KotakPesan((_info ?? sesiInfo)!, galat: false),
-                      ],
-                      const SizedBox(height: 8),
-                      BarisReset(
-                        onReset: _proses || !_berubah ? null : _reset,
-                        keteranganReset: 'Kosongkan username, kata sandi, dan pesan galat',
+                          const SizedBox(height: 6),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Tooltip(
+                                  message: 'Tetap masuk setelah aplikasi ditutup dan isi username otomatis',
+                                  child: CheckboxListTile(
+                                    value: _ingat,
+                                    onChanged: _proses ? null : (v) => setState(() => _ingat = v ?? false),
+                                    title: const Text('Ingat saya', style: TextStyle(fontSize: 14)),
+                                    controlAffinity: ListTileControlAffinity.leading,
+                                    contentPadding: EdgeInsets.zero,
+                                    visualDensity: VisualDensity.compact,
+                                    activeColor: Warna.brand700,
+                                  ),
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: _proses ? null : _lupaSandi,
+                                style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
+                                child: const Text('Lupa kata sandi?'),
+                              ),
+                            ],
+                          ),
+                          if (galat != null) ...[const SizedBox(height: 10), KotakPesan(galat)],
+                          if (galat == null && (_info ?? sesiInfo) != null) ...[
+                            const SizedBox(height: 10),
+                            KotakPesan((_info ?? sesiInfo)!, galat: false),
+                          ],
+                          const SizedBox(height: 8),
+                          BarisReset(
+                            adaWajib: false,
+                            onReset: _proses || !_berubah ? null : _reset,
+                            keteranganReset: 'Kosongkan username, kata sandi, dan pesan galat',
+                          ),
+                          const SizedBox(height: 8),
+                          FilledButton(
+                            onPressed: _proses ? null : _masuk,
+                            child: _proses
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+                                  )
+                                : const Text('Masuk'),
+                          ),
+                          const SizedBox(height: 8),
+                          Tooltip(
+                            message: 'Untuk akun baru yang menerima email undangan dari admin',
+                            child: TextButton.icon(
+                              onPressed: _proses ? null : _aktivasi,
+                              style: TextButton.styleFrom(minimumSize: const Size.fromHeight(44)),
+                              icon: const Icon(Icons.mark_email_read_outlined),
+                              label: const Text('Aktifkan akun dengan kode undangan'),
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 8),
-                      FilledButton(
-                        onPressed: _proses ? null : _masuk,
-                        child: _proses
-                            ? const SizedBox(
-                                width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
-                            : const Text('Masuk'),
-                      ),
-                      const SizedBox(height: 8),
-                      Tooltip(
-                        message: 'Untuk akun baru yang menerima email undangan dari admin',
-                        child: TextButton.icon(
-                          onPressed: _proses ? null : _aktivasi,
-                          style: TextButton.styleFrom(minimumSize: const Size.fromHeight(44)),
-                          icon: const Icon(Icons.mark_email_read_outlined),
-                          label: const Text('Aktifkan akun dengan kode undangan'),
-                        ),
-                      ),
-                    ]),
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(24, 0, 24, 16),
-            child: Text(
-              '© 2026 Skripsi Ahda Firly Barori · NIM 2302310186\n'
-              'Program Studi Informatika, Fakultas Sains dan Teknologi\n'
-              'Universitas Bahaudin Mudhary Madura',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: Warna.bodyLemah, height: 1.45),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(24, 0, 24, 16),
+              child: Text(
+                '© 2026 Skripsi Ahda Firly Barori · NIM 2302310186\n'
+                'Program Studi Informatika, Fakultas Sains dan Teknologi\n'
+                'Universitas Bahaudin Mudhary Madura',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12, color: Warna.bodyLemah, height: 1.45),
+              ),
             ),
-          ),
-        ]),
+          ],
+        ),
       ),
     );
   }

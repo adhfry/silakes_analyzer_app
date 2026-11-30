@@ -177,6 +177,8 @@ void main() {
   testWidgets('daftar tiket petugas: pil status, jumlah belum dibaca, dan tombol Buat Tiket', (t) async {
     ukuranPonsel(t);
     await pasang(t, ApiTiketTiruan(), const HalamanDaftarTiket());
+    expect(find.text('Issue Pegawai'), findsOneWidget);       // tab pertama petugas: cari issue serupa dahulu
+    await ketuk(t, find.text('Tiket Saya'));
     expect(find.text('Buat Tiket'), findsOneWidget);
     expect(find.text('Semua (1)', findRichText: true), findsOneWidget);
     expect(find.text('Grafik tren tidak muncul'), findsOneWidget);

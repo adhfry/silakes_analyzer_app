@@ -107,8 +107,9 @@ void main() {
     ukuranPonsel(t);
     await t.pumpWidget(bungkus(const HalamanMasuk()));
     semuaBerPlaceholder(t, 2);
-    expect(keteranganWajib(), findsOneWidget);
-    expect(find.text('*'), findsNWidgets(2));
+    // Semua isian Masuk wajib, sehingga tanpa bintang dan tanpa keterangan wajib (aturan penulis 30 Nov 2026).
+    expect(keteranganWajib(), findsNothing);
+    expect(find.text('*'), findsNothing);
     expect(resetAktif(t), isFalse);
 
     await t.tap(find.text('Masuk'));

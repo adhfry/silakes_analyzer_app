@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../api.dart';
@@ -192,19 +193,19 @@ class _HalamanLupaSandiState extends State<HalamanLupaSandi> with WidgetsBinding
   }
 
   Future<void> _mintaKode() => _jalankan(() async {
-        try {
-          final d = await _sesi.api.lupaSandi(_identitas.text.trim());
-          _terapkan(d);
-          await _simpanPermintaan();
-          setState(() {
-            _info = d['pesan'] as String?;
-            _kode.clear();
-            _pindah(_Langkah.kode);
-          });
-        } on ApiGalat catch (e) {
-          setState(() => _galat = e.pesan);
-        }
+    try {
+      final d = await _sesi.api.lupaSandi(_identitas.text.trim());
+      _terapkan(d);
+      await _simpanPermintaan();
+      setState(() {
+        _info = d['pesan'] as String?;
+        _kode.clear();
+        _pindah(_Langkah.kode);
       });
+    } on ApiGalat catch (e) {
+      setState(() => _galat = e.pesan);
+    }
+  });
 
   Future<void> _kirimUlang() async {
     setState(() {
@@ -235,62 +236,68 @@ class _HalamanLupaSandiState extends State<HalamanLupaSandi> with WidgetsBinding
   }
 
   Future<void> _verifikasi() => _jalankan(() async {
-        try {
-          final d = await _sesi.api.lupaSandiVerifikasi(_token!, _kode.text.trim());
-          _tokenAtur = d['token_atur'] as String;
-          _aturSampai = DateTime.now().add(Duration(seconds: d['berlaku_dalam'] as int? ?? 600));
-          await _sesi.tulisAman(kunciLupaSandi, {
-            'identitas': _identitas.text.trim(),
-            'token_atur': _tokenAtur,
-            'atur_sampai': _aturSampai!.millisecondsSinceEpoch,
-          });
-          setState(() {
-            _info = null;
-            _pindah(_Langkah.sandiBaru);
-          });
-        } on ApiGalat catch (e) {
-          if (e.kode == 404) {
-            await _mulaiUlang(info: 'Permintaan kode tidak ditemukan. Minta kode baru.');
-            return;
-          }
-          // Isian dikosongkan tanpa pesan validasi lokal, agar hanya pesan dari server yang tampil.
-          _form.currentState?.reset();
-          setState(() {
-            _galat = e.pesan;
-            _kode.clear();
-            _sudahDicoba = false;
-            if (e.sisaPercobaan != null) _sisaPercobaan = e.sisaPercobaan!;
-            if (e.cobaLagiDalam != null) {
-              _cobaLagiPada = DateTime.now().add(Duration(seconds: e.cobaLagiDalam!));
-            }
-            if (e.kode == 410) _status = 'hangus';
-          });
-        }
+    try {
+      final d = await _sesi.api.lupaSandiVerifikasi(_token!, _kode.text.trim());
+      _tokenAtur = d['token_atur'] as String;
+      _aturSampai = DateTime.now().add(Duration(seconds: d['berlaku_dalam'] as int? ?? 600));
+      await _sesi.tulisAman(kunciLupaSandi, {
+        'identitas': _identitas.text.trim(),
+        'token_atur': _tokenAtur,
+        'atur_sampai': _aturSampai!.millisecondsSinceEpoch,
       });
+      setState(() {
+        _info = null;
+        _pindah(_Langkah.sandiBaru);
+      });
+    } on ApiGalat catch (e) {
+      if (e.kode == 404) {
+        await _mulaiUlang(info: 'Permintaan kode tidak ditemukan. Minta kode baru.');
+        return;
+      }
+      // Isian dikosongkan tanpa pesan validasi lokal, agar hanya pesan dari server yang tampil.
+      _form.currentState?.reset();
+      setState(() {
+        _galat = e.pesan;
+        _kode.clear();
+        _sudahDicoba = false;
+        if (e.sisaPercobaan != null) _sisaPercobaan = e.sisaPercobaan!;
+        if (e.cobaLagiDalam != null) {
+          _cobaLagiPada = DateTime.now().add(Duration(seconds: e.cobaLagiDalam!));
+        }
+        if (e.kode == 410) _status = 'hangus';
+      });
+    }
+  });
 
   Future<void> _simpanSandi() => _jalankan(() async {
-        try {
-          final d = await _sesi.api.lupaSandiAtur(_tokenAtur!, _sandi.text, _konfirmasi.text);
-          await _sesi.tulisAman(kunciLupaSandi, null);
-          if (!mounted) return;
-          Navigator.pop<HasilLupaSandi>(context, (pesan: d['pesan'] as String, identitas: _identitas.text.trim()));
-        } on ApiGalat catch (e) {
-          if (e.kode == 410) {
-            await _mulaiUlang(info: e.pesan);
-          } else {
-            setState(() => _galat = e.pesan);
-          }
-        }
-      });
+    try {
+      final d = await _sesi.api.lupaSandiAtur(_tokenAtur!, _sandi.text, _konfirmasi.text);
+      await _sesi.tulisAman(kunciLupaSandi, null);
+      if (!mounted) return;
+      Navigator.pop<HasilLupaSandi>(context, (pesan: d['pesan'] as String, identitas: _identitas.text.trim()));
+    } on ApiGalat catch (e) {
+      if (e.kode == 410) {
+        await _mulaiUlang(info: e.pesan);
+      } else {
+        setState(() => _galat = e.pesan);
+      }
+    }
+  });
 
   // ---------- tampilan ----------
 
   @override
   Widget build(BuildContext context) {
     final (judul, keterangan) = switch (_langkah) {
-      _Langkah.identitas => ('Lupa Kata Sandi', 'Langkah 1 dari 3. Kode OTP dikirim ke email yang terdaftar pada akun.'),
+      _Langkah.identitas => (
+        'Lupa Kata Sandi',
+        'Langkah 1 dari 3. Kode OTP dikirim ke email yang terdaftar pada akun.',
+      ),
       _Langkah.kode => ('Masukkan Kode OTP', 'Langkah 2 dari 3. Buka email akun, lalu salin kode 6 angka.'),
-      _Langkah.sandiBaru => ('Buat Kata Sandi Baru', 'Langkah 3 dari 3. Kata sandi ini dipakai untuk masuk berikutnya.'),
+      _Langkah.sandiBaru => (
+        'Buat Kata Sandi Baru',
+        'Langkah 3 dari 3. Kata sandi ini dipakai untuk masuk berikutnya.',
+      ),
     };
     return Scaffold(
       body: SafeArea(
@@ -300,93 +307,99 @@ class _HalamanLupaSandiState extends State<HalamanLupaSandi> with WidgetsBinding
                 key: _form,
                 autovalidateMode: _sudahDicoba ? AutovalidateMode.onUserInteraction : AutovalidateMode.disabled,
                 onChanged: () => setState(() {}),
-                child: ListView(children: [
-                  const KepalaSub('Lupa Kata Sandi'),
-                  JudulHalaman(judul, keterangan),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      if (_info != null) ...[KotakPesan(_info!, galat: false), const SizedBox(height: 14)],
-                      ...switch (_langkah) {
-                        _Langkah.identitas => _isiIdentitas(),
-                        _Langkah.kode => _isiKode(),
-                        _Langkah.sandiBaru => _isiSandiBaru(),
-                      },
-                    ]),
-                  ),
-                ]),
+                child: ListView(
+                  children: [
+                    const KepalaSub('Lupa Kata Sandi'),
+                    JudulHalaman(judul, keterangan),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (_info != null) ...[KotakPesan(_info!, galat: false), const SizedBox(height: 14)],
+                          ...switch (_langkah) {
+                            _Langkah.identitas => _isiIdentitas(),
+                            _Langkah.kode => _isiKode(),
+                            _Langkah.sandiBaru => _isiSandiBaru(),
+                          },
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
       ),
     );
   }
 
   List<Widget> _galatDanReset({required VoidCallback? onReset, required String keterangan}) => [
-        if (_galat != null) ...[const SizedBox(height: 14), KotakPesan(_galat!)],
-        const SizedBox(height: 8),
-        BarisReset(onReset: _proses ? null : onReset, keteranganReset: keterangan),
-        const SizedBox(height: 8),
-      ];
+    if (_galat != null) ...[const SizedBox(height: 14), KotakPesan(_galat!)],
+    const SizedBox(height: 8),
+    BarisReset(adaWajib: false, onReset: _proses ? null : onReset, keteranganReset: keterangan),
+    const SizedBox(height: 8),
+  ];
 
   Widget _tombolUtama(String teks, VoidCallback? aksi) => FilledButton(
-        onPressed: _proses ? null : aksi,
-        child: _proses
-            ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
-            : Text(teks),
-      );
+    onPressed: _proses ? null : aksi,
+    child: _proses
+        ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
+        : Text(teks),
+  );
 
   List<Widget> _isiIdentitas() => [
-        IsianBerlabel(
-          'Username atau email',
-          wajib: true,
-          child: TextFormField(
-            controller: _identitas,
-            keyboardType: TextInputType.emailAddress,
-            autofillHints: const [AutofillHints.username, AutofillHints.email],
-            textInputAction: TextInputAction.send,
-            onFieldSubmitted: (_) => _mintaKode(),
-            decoration: const InputDecoration(
-              hintText: 'Username atau email akun Anda',
-              prefixIcon: Icon(Icons.person_outline),
-            ),
-            validator: (v) => (v ?? '').trim().isEmpty ? 'Username atau email wajib diisi.' : null,
-          ),
+    IsianBerlabel(
+      'Username atau email',
+      child: TextFormField(
+        controller: _identitas,
+        keyboardType: TextInputType.emailAddress,
+        autofillHints: const [AutofillHints.username, AutofillHints.email],
+        textInputAction: TextInputAction.send,
+        onFieldSubmitted: (_) => _mintaKode(),
+        decoration: const InputDecoration(
+          hintText: 'Username atau email akun Anda',
+          prefixIcon: Icon(Icons.person_outline),
         ),
-        const SizedBox(height: 14),
-        const KotakInfo('Bila akun belum memiliki email, kode tidak dapat dikirim. Hubungi admin untuk menambahkan '
-            'email akun atau menautkannya ke data pegawai SiLAKES.'),
-        ..._galatDanReset(
-          onReset: _identitas.text.isEmpty && _galat == null
-              ? null
-              : () {
-                  _form.currentState!.reset();
-                  _identitas.clear();
-                  setState(() {
-                    _galat = null;
-                    _sudahDicoba = false;
-                  });
-                },
-          keterangan: 'Kosongkan username atau email',
-        ),
-        _tombolUtama('Kirim Kode', _mintaKode),
-      ];
+        validator: (v) => (v ?? '').trim().isEmpty ? 'Username atau email wajib diisi.' : null,
+      ),
+    ),
+    const SizedBox(height: 14),
+    const KotakInfo(
+      'Bila akun belum memiliki email, kode tidak dapat dikirim. Hubungi admin untuk menambahkan '
+      'email akun atau menautkannya ke data pegawai SiLAKES.',
+    ),
+    ..._galatDanReset(
+      onReset: _identitas.text.isEmpty && _galat == null
+          ? null
+          : () {
+              _form.currentState!.reset();
+              _identitas.clear();
+              setState(() {
+                _galat = null;
+                _sudahDicoba = false;
+              });
+            },
+      keterangan: 'Kosongkan username atau email',
+    ),
+    _tombolUtama('Kirim Kode', _mintaKode),
+  ];
 
   List<Widget> _isiKode() => [
-        BagianKodeOtp(
-          kode: _kode,
-          status: _status,
-          berlakuSampai: _berlakuSampai,
-          kirimUlangPada: _kirimUlangPada,
-          sisaPercobaan: _sisaPercobaan,
-          cobaLagiPada: _cobaLagiPada,
-          proses: _proses,
-          galat: _galat,
-          onVerifikasi: _verifikasi,
-          onKirimUlang: _kirimUlang,
-          onResetKode: () => setState(() => _kode.clear()),
-          labelGanti: 'Ganti username atau email',
-          onGanti: () => _mulaiUlang(),
-        ),
-      ];
+    BagianKodeOtp(
+      kode: _kode,
+      status: _status,
+      berlakuSampai: _berlakuSampai,
+      kirimUlangPada: _kirimUlangPada,
+      sisaPercobaan: _sisaPercobaan,
+      cobaLagiPada: _cobaLagiPada,
+      proses: _proses,
+      galat: _galat,
+      onVerifikasi: _verifikasi,
+      onKirimUlang: _kirimUlang,
+      onResetKode: () => setState(() => _kode.clear()),
+      labelGanti: 'Ganti username atau email',
+      onGanti: () => _mulaiUlang(),
+    ),
+  ];
 
   List<Widget> _isiSandiBaru() {
     final sisa = sisaDetik(_aturSampai);
@@ -443,18 +456,29 @@ class AturanSandi extends StatelessWidget {
       ('Memuat huruf', RegExp(r'[A-Za-z]').hasMatch(sandi)),
       ('Memuat angka', RegExp(r'[0-9]').hasMatch(sandi)),
     ];
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      for (final (teks, ok) in aturan)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 4),
-          child: Row(children: [
-            Icon(ok ? Icons.check_circle : Icons.radio_button_unchecked,
-                size: 18, color: ok ? Warna.amanTeks : Warna.bodyLemah, semanticLabel: ok ? 'terpenuhi' : 'belum'),
-            const SizedBox(width: 8),
-            Expanded(child: Text(teks, style: const TextStyle(fontSize: 13, color: Warna.body))),
-          ]),
-        ),
-    ]);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final (teks, ok) in aturan)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Row(
+              children: [
+                Icon(
+                  ok ? Icons.check_circle : Icons.radio_button_unchecked,
+                  size: 18,
+                  color: ok ? Warna.amanTeks : Warna.bodyLemah,
+                  semanticLabel: ok ? 'terpenuhi' : 'belum',
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(teks, style: const TextStyle(fontSize: 13, color: Warna.body)),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
   }
 }
 
@@ -468,6 +492,9 @@ class IsianSandiBaru extends StatelessWidget {
     required this.onTampil,
     required this.onKirim,
     this.petunjuk = 'Kata sandi baru untuk akun Anda',
+    this.labelSandi = 'Kata sandi baru',
+    this.labelKonfirmasi = 'Konfirmasi kata sandi baru',
+    this.petunjukKonfirmasi = 'Ketik ulang kata sandi baru',
   });
   final TextEditingController sandi;
   final TextEditingController konfirmasi;
@@ -475,44 +502,49 @@ class IsianSandiBaru extends StatelessWidget {
   final VoidCallback onTampil;
   final VoidCallback onKirim;
   final String petunjuk;
+  final String labelSandi;
+  final String labelKonfirmasi;
+  final String petunjukKonfirmasi;
 
   Widget _mata() => IconButton(
-        tooltip: tampil ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi',
-        icon: Icon(tampil ? Icons.visibility_outlined : Icons.visibility_off_outlined),
-        onPressed: onTampil,
-      );
+    tooltip: tampil ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi',
+    icon: Icon(tampil ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+    onPressed: onTampil,
+  );
 
   @override
   Widget build(BuildContext context) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      IsianBerlabel(
-        'Kata sandi baru',
-        wajib: true,
-        child: TextFormField(
-          controller: sandi,
-          obscureText: !tampil,
-          autofillHints: const [AutofillHints.newPassword],
-          textInputAction: TextInputAction.next,
-          decoration: InputDecoration(hintText: petunjuk, suffixIcon: _mata()),
-          validator: (v) => periksaSandiBaru(v ?? ''),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        IsianBerlabel(
+          labelSandi,
+          child: TextFormField(
+            controller: sandi,
+            obscureText: !tampil,
+            autofillHints: const [AutofillHints.newPassword],
+            textInputAction: TextInputAction.next,
+            decoration: InputDecoration(hintText: petunjuk, suffixIcon: _mata()),
+            validator: (v) => periksaSandiBaru(v ?? ''),
+          ),
         ),
-      ),
-      const SizedBox(height: 14),
-      IsianBerlabel(
-        'Konfirmasi kata sandi baru',
-        wajib: true,
-        child: TextFormField(
-          controller: konfirmasi,
-          obscureText: !tampil,
-          autofillHints: const [AutofillHints.newPassword],
-          onFieldSubmitted: (_) => onKirim(),
-          decoration: InputDecoration(hintText: 'Ketik ulang kata sandi baru', suffixIcon: _mata()),
-          validator: (v) => (v ?? '') == sandi.text ? null : 'Konfirmasi tidak sama dengan kata sandi baru.',
+        const SizedBox(height: 14),
+        IsianBerlabel(
+          labelKonfirmasi,
+          child: TextFormField(
+            controller: konfirmasi,
+            obscureText: !tampil,
+            autofillHints: const [AutofillHints.newPassword],
+            onFieldSubmitted: (_) => onKirim(),
+            decoration: InputDecoration(hintText: petunjukKonfirmasi, suffixIcon: _mata()),
+            validator: (v) =>
+                (v ?? '') == sandi.text ? null : 'Konfirmasi tidak sama dengan ${labelSandi.toLowerCase()}.',
+          ),
         ),
-      ),
-      // Aturan diletakkan di bawah kedua isian agar kata sandi baru dan konfirmasinya tetap berdampingan.
-      const SizedBox(height: 10),
-      AturanSandi(sandi.text),
-    ]);
+        // Aturan diletakkan di bawah kedua isian agar kata sandi baru dan konfirmasinya tetap berdampingan.
+        const SizedBox(height: 10),
+        AturanSandi(sandi.text),
+      ],
+    );
   }
 }

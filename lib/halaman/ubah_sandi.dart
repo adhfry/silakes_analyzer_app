@@ -162,23 +162,23 @@ class _HalamanUbahSandiState extends State<HalamanUbahSandi> with WidgetsBinding
   }
 
   Future<void> _mintaKode() => _jalankan(() async {
-        try {
-          final d = await _sesi.api.ubahSandi(_saatIni.text, _baru.text, _konfirmasi.text);
-          _terapkan(d);
-          await _simpanPermintaan();
-          // Kata sandi tidak disimpan di aplikasi; layanan menyimpan hash kata sandi baru sampai kode benar.
-          _saatIni.clear();
-          _baru.clear();
-          _konfirmasi.clear();
-          setState(() {
-            _info = d['pesan'] as String?;
-            _sudahDicoba = false;
-            _langkahKode = true;
-          });
-        } on ApiGalat catch (e) {
-          setState(() => _galat = e.pesan);
-        }
+    try {
+      final d = await _sesi.api.ubahSandi(_saatIni.text, _baru.text, _konfirmasi.text);
+      _terapkan(d);
+      await _simpanPermintaan();
+      // Kata sandi tidak disimpan di aplikasi; layanan menyimpan hash kata sandi baru sampai kode benar.
+      _saatIni.clear();
+      _baru.clear();
+      _konfirmasi.clear();
+      setState(() {
+        _info = d['pesan'] as String?;
+        _sudahDicoba = false;
+        _langkahKode = true;
       });
+    } on ApiGalat catch (e) {
+      setState(() => _galat = e.pesan);
+    }
+  });
 
   Future<void> _kirimUlang() async {
     setState(() {
@@ -208,30 +208,30 @@ class _HalamanUbahSandiState extends State<HalamanUbahSandi> with WidgetsBinding
   }
 
   Future<void> _verifikasi() => _jalankan(() async {
-        try {
-          final d = await _sesi.api.ubahSandiKonfirmasi(_token!, _kode.text.trim());
-          await _sesi.tulisAman(kunciUbahSandi, null);
-          await _sesi.perbaruiToken(d['token'] as String, d['pengguna'] as Json);
-          if (!mounted) return;
-          Navigator.pop<String>(context, d['pesan'] as String? ?? 'Kata sandi berhasil diubah.');
-        } on ApiGalat catch (e) {
-          if (e.kode == 404) {
-            await _kembaliKeIsian(info: 'Permintaan kode tidak ditemukan. Isi ulang kata sandi.');
-            return;
-          }
-          _form.currentState?.reset();
-          setState(() {
-            _galat = e.pesan;
-            _kode.clear();
-            _sudahDicoba = false;
-            if (e.sisaPercobaan != null) _sisaPercobaan = e.sisaPercobaan!;
-            if (e.cobaLagiDalam != null) {
-              _cobaLagiPada = DateTime.now().add(Duration(seconds: e.cobaLagiDalam!));
-            }
-            if (e.kode == 410) _status = 'hangus';
-          });
+    try {
+      final d = await _sesi.api.ubahSandiKonfirmasi(_token!, _kode.text.trim());
+      await _sesi.tulisAman(kunciUbahSandi, null);
+      await _sesi.perbaruiToken(d['token'] as String, d['pengguna'] as Json);
+      if (!mounted) return;
+      Navigator.pop<String>(context, d['pesan'] as String? ?? 'Kata sandi berhasil diubah.');
+    } on ApiGalat catch (e) {
+      if (e.kode == 404) {
+        await _kembaliKeIsian(info: 'Permintaan kode tidak ditemukan. Isi ulang kata sandi.');
+        return;
+      }
+      _form.currentState?.reset();
+      setState(() {
+        _galat = e.pesan;
+        _kode.clear();
+        _sudahDicoba = false;
+        if (e.sisaPercobaan != null) _sisaPercobaan = e.sisaPercobaan!;
+        if (e.cobaLagiDalam != null) {
+          _cobaLagiPada = DateTime.now().add(Duration(seconds: e.cobaLagiDalam!));
         }
+        if (e.kode == 410) _status = 'hangus';
       });
+    }
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -243,39 +243,44 @@ class _HalamanUbahSandiState extends State<HalamanUbahSandi> with WidgetsBinding
                 key: _form,
                 autovalidateMode: _sudahDicoba ? AutovalidateMode.onUserInteraction : AutovalidateMode.disabled,
                 onChanged: () => setState(() {}),
-                child: ListView(children: [
-                  const KepalaSub('Ubah Kata Sandi'),
-                  JudulHalaman(
-                    _langkahKode ? 'Masukkan Kode OTP' : 'Ubah Kata Sandi',
-                    _langkahKode
-                        ? 'Langkah 2 dari 2. Kata sandi baru berlaku sesudah kode dari email akun benar.'
-                        : 'Langkah 1 dari 2. Kode OTP dikirim ke email akun untuk memastikan ini Anda.',
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      if (_info != null) ...[KotakPesan(_info!, galat: false), const SizedBox(height: 14)],
-                      if (_langkahKode)
-                        BagianKodeOtp(
-                          kode: _kode,
-                          status: _status,
-                          berlakuSampai: _berlakuSampai,
-                          kirimUlangPada: _kirimUlangPada,
-                          sisaPercobaan: _sisaPercobaan,
-                          cobaLagiPada: _cobaLagiPada,
-                          proses: _proses,
-                          galat: _galat,
-                          onVerifikasi: _verifikasi,
-                          onKirimUlang: _kirimUlang,
-                          onResetKode: () => setState(() => _kode.clear()),
-                          labelGanti: 'Isi ulang kata sandi',
-                          onGanti: () => _kembaliKeIsian(),
-                        )
-                      else
-                        ..._isian(),
-                    ]),
-                  ),
-                ]),
+                child: ListView(
+                  children: [
+                    const KepalaSub('Ubah Kata Sandi'),
+                    JudulHalaman(
+                      _langkahKode ? 'Masukkan Kode OTP' : 'Ubah Kata Sandi',
+                      _langkahKode
+                          ? 'Langkah 2 dari 2. Kata sandi baru berlaku sesudah kode dari email akun benar.'
+                          : 'Langkah 1 dari 2. Kode OTP dikirim ke email akun untuk memastikan ini Anda.',
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (_info != null) ...[KotakPesan(_info!, galat: false), const SizedBox(height: 14)],
+                          if (_langkahKode)
+                            BagianKodeOtp(
+                              kode: _kode,
+                              status: _status,
+                              berlakuSampai: _berlakuSampai,
+                              kirimUlangPada: _kirimUlangPada,
+                              sisaPercobaan: _sisaPercobaan,
+                              cobaLagiPada: _cobaLagiPada,
+                              proses: _proses,
+                              galat: _galat,
+                              onVerifikasi: _verifikasi,
+                              onKirimUlang: _kirimUlang,
+                              onResetKode: () => setState(() => _kode.clear()),
+                              labelGanti: 'Isi ulang kata sandi',
+                              onGanti: () => _kembaliKeIsian(),
+                            )
+                          else
+                            ..._isian(),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
       ),
     );
@@ -285,95 +290,97 @@ class _HalamanUbahSandiState extends State<HalamanUbahSandi> with WidgetsBinding
   /// ulang mengakhiri sesi di perangkat ini, sehingga pengguna diarahkan masuk lagi dengan kata sandi baru.
   Future<void> _lupaSandi() async {
     final nav = Navigator.of(context);
-    final hasil = await nav.push<HasilLupaSandi>(MaterialPageRoute(
-        builder: (_) => HalamanLupaSandi(identitasAwal: _sesi.pengguna?['username'] as String? ?? '')));
+    final hasil = await nav.push<HasilLupaSandi>(
+      MaterialPageRoute(builder: (_) => HalamanLupaSandi(identitasAwal: _sesi.pengguna?['username'] as String? ?? '')),
+    );
     if (hasil == null || !mounted) return;
     nav.popUntil((r) => r.isFirst);
     await _sesi.keluar(info: 'Kata sandi sudah diatur ulang. Silakan masuk dengan kata sandi baru.');
   }
 
   Widget _mata() => IconButton(
-        tooltip: _tampilSandi ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi',
-        icon: Icon(_tampilSandi ? Icons.visibility_outlined : Icons.visibility_off_outlined),
-        onPressed: () => setState(() => _tampilSandi = !_tampilSandi),
-      );
+    tooltip: _tampilSandi ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi',
+    icon: Icon(_tampilSandi ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+    onPressed: () => setState(() => _tampilSandi = !_tampilSandi),
+  );
 
   List<Widget> _isian() => [
-        IsianBerlabel(
-          'Kata sandi saat ini',
-          wajib: true,
-          child: TextFormField(
-            controller: _saatIni,
-            obscureText: !_tampilSandi,
-            autofillHints: const [AutofillHints.password],
-            decoration: InputDecoration(hintText: 'Kata sandi yang dipakai sekarang', suffixIcon: _mata()),
-            validator: (v) => (v ?? '').isEmpty ? 'Kata sandi saat ini wajib diisi.' : null,
-          ),
-        ),
-        Align(
-          alignment: Alignment.centerRight,
-          child: TextButton(
-            onPressed: _proses ? null : _lupaSandi,
-            style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
-            child: const Text('Lupa kata sandi saat ini?'),
-          ),
-        ),
-        const SizedBox(height: 4),
-        IsianBerlabel(
-          'Kata sandi baru',
-          wajib: true,
-          child: TextFormField(
-            controller: _baru,
-            obscureText: !_tampilSandi,
-            autofillHints: const [AutofillHints.newPassword],
-            decoration: InputDecoration(hintText: 'Kata sandi baru untuk akun Anda', suffixIcon: _mata()),
-            validator: (v) {
-              final pesan = periksaSandiBaru(v ?? '');
-              if (pesan != null) return pesan;
-              return v == _saatIni.text ? 'Kata sandi baru tidak boleh sama dengan kata sandi saat ini.' : null;
+    IsianBerlabel(
+      'Kata sandi saat ini',
+      child: TextFormField(
+        controller: _saatIni,
+        obscureText: !_tampilSandi,
+        autofillHints: const [AutofillHints.password],
+        decoration: InputDecoration(hintText: 'Kata sandi yang dipakai sekarang', suffixIcon: _mata()),
+        validator: (v) => (v ?? '').isEmpty ? 'Kata sandi saat ini wajib diisi.' : null,
+      ),
+    ),
+    Align(
+      alignment: Alignment.centerRight,
+      child: TextButton(
+        onPressed: _proses ? null : _lupaSandi,
+        style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
+        child: const Text('Lupa kata sandi saat ini?'),
+      ),
+    ),
+    const SizedBox(height: 4),
+    IsianBerlabel(
+      'Kata sandi baru',
+      child: TextFormField(
+        controller: _baru,
+        obscureText: !_tampilSandi,
+        autofillHints: const [AutofillHints.newPassword],
+        decoration: InputDecoration(hintText: 'Kata sandi baru untuk akun Anda', suffixIcon: _mata()),
+        validator: (v) {
+          final pesan = periksaSandiBaru(v ?? '');
+          if (pesan != null) return pesan;
+          return v == _saatIni.text ? 'Kata sandi baru tidak boleh sama dengan kata sandi saat ini.' : null;
+        },
+      ),
+    ),
+    const SizedBox(height: 14),
+    IsianBerlabel(
+      'Konfirmasi kata sandi baru',
+      child: TextFormField(
+        controller: _konfirmasi,
+        obscureText: !_tampilSandi,
+        autofillHints: const [AutofillHints.newPassword],
+        onFieldSubmitted: (_) => _mintaKode(),
+        decoration: InputDecoration(hintText: 'Ketik ulang kata sandi baru', suffixIcon: _mata()),
+        validator: (v) => (v ?? '') == _baru.text ? null : 'Konfirmasi tidak sama dengan kata sandi baru.',
+      ),
+    ),
+    // Aturan di bawah kedua isian, sehingga kata sandi baru dan konfirmasinya berdampingan.
+    const SizedBox(height: 10),
+    AturanSandi(_baru.text),
+    if (_galat != null) ...[const SizedBox(height: 14), KotakPesan(_galat!)],
+    const SizedBox(height: 8),
+    BarisReset(
+      adaWajib: false,
+      onReset: _proses || (_saatIni.text.isEmpty && _baru.text.isEmpty && _konfirmasi.text.isEmpty)
+          ? null
+          : () {
+              _form.currentState!.reset();
+              _saatIni.clear();
+              _baru.clear();
+              _konfirmasi.clear();
+              setState(() {
+                _sudahDicoba = false;
+                _galat = null;
+              });
             },
-          ),
-        ),
-        const SizedBox(height: 14),
-        IsianBerlabel(
-          'Konfirmasi kata sandi baru',
-          wajib: true,
-          child: TextFormField(
-            controller: _konfirmasi,
-            obscureText: !_tampilSandi,
-            autofillHints: const [AutofillHints.newPassword],
-            onFieldSubmitted: (_) => _mintaKode(),
-            decoration: InputDecoration(hintText: 'Ketik ulang kata sandi baru', suffixIcon: _mata()),
-            validator: (v) => (v ?? '') == _baru.text ? null : 'Konfirmasi tidak sama dengan kata sandi baru.',
-          ),
-        ),
-        // Aturan di bawah kedua isian, sehingga kata sandi baru dan konfirmasinya berdampingan.
-        const SizedBox(height: 10),
-        AturanSandi(_baru.text),
-        if (_galat != null) ...[const SizedBox(height: 14), KotakPesan(_galat!)],
-        const SizedBox(height: 8),
-        BarisReset(
-          onReset: _proses || (_saatIni.text.isEmpty && _baru.text.isEmpty && _konfirmasi.text.isEmpty)
-              ? null
-              : () {
-                  _form.currentState!.reset();
-                  _saatIni.clear();
-                  _baru.clear();
-                  _konfirmasi.clear();
-                  setState(() {
-                    _sudahDicoba = false;
-                    _galat = null;
-                  });
-                },
-          keteranganReset: 'Kosongkan ketiga isian kata sandi',
-        ),
-        const SizedBox(height: 8),
-        FilledButton(
-          onPressed: _proses ? null : _mintaKode,
-          child: _proses
-              ? const SizedBox(
-                  width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
-              : const Text('Kirim Kode ke Email'),
-        ),
-      ];
+      keteranganReset: 'Kosongkan ketiga isian kata sandi',
+    ),
+    const SizedBox(height: 8),
+    FilledButton(
+      onPressed: _proses ? null : _mintaKode,
+      child: _proses
+          ? const SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+            )
+          : const Text('Kirim Kode ke Email'),
+    ),
+  ];
 }

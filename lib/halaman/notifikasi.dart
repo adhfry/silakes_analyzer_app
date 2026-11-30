@@ -8,6 +8,8 @@ import '../main.dart';
 import '../sesi.dart';
 import '../tema.dart';
 import '../widget/umum.dart';
+import 'issue.dart';
+import 'pesan_admin.dart';
 import 'tiket.dart';
 
 /// Membuka tujuan notifikasi: obrolan tiket, atau tab tertentu di menu utama.
@@ -19,6 +21,21 @@ void bukaTautan(NavigatorState navigator, Sesi sesi, Json? tautan) {
     if (!HalamanObrolanTiket.sedangTerbuka(tiket)) {
       navigator.push(MaterialPageRoute(builder: (_) => HalamanObrolanTiket(idTiket: tiket)));
     }
+    return;
+  }
+  final issue = tautan['issue'];
+  if (issue is int) {
+    navigator.push(MaterialPageRoute(builder: (_) => HalamanIssue(idTiket: issue)));
+    return;
+  }
+  final pesanAdmin = tautan['pesan_admin'];
+  if (pesanAdmin is int) {
+    final petugas = tautan['petugas'];
+    navigator.push(
+      MaterialPageRoute(
+        builder: (_) => HalamanRincianPesanAdmin(idPesan: pesanAdmin, idPetugas: petugas is int ? petugas : null),
+      ),
+    );
     return;
   }
   final halaman = tautan['halaman'];
@@ -55,6 +72,10 @@ const _ikonJenis = {
   'profil_perlu_ditinjau': Icons.fact_check_outlined,
   'keamanan_akun': Icons.shield_outlined,
   'akun_aktif': Icons.person_add_alt_outlined,
+  'komentar_issue': Icons.forum_outlined,
+  'balasan_komentar': Icons.reply,
+  'pesan_admin': Icons.campaign_outlined,
+  'balasan_pesan_admin': Icons.mark_chat_read_outlined,
 };
 
 String waktuRelatif(String iso, [DateTime? kini]) {
@@ -158,8 +179,8 @@ class _HalamanNotifikasiState extends State<HalamanNotifikasi> {
       isi = Kondisi.kosong(
         judul: _kelompok == 'tindakan' ? 'Tidak ada yang perlu ditindaklanjuti' : 'Belum ada informasi',
         pesan: _kelompok == 'tindakan'
-            ? 'Tiket baru, pesan tiket, dan profil baru yang perlu ditinjau akan muncul di sini.'
-            : 'Balasan tiket, perubahan status tiket, dan keamanan akun akan muncul di sini.',
+            ? 'Tiket, pesan dari admin atau petugas, dan profil baru yang perlu ditinjau akan muncul di sini.'
+            : 'Pemberitahuan admin, balasan tiket dan komentar issue, serta keamanan akun akan muncul di sini.',
       );
     } else {
       isi = Column(children: [for (final n in _data!) _BarisNotifikasi(n, onTap: () => _buka(n))]);
@@ -169,50 +190,70 @@ class _HalamanNotifikasiState extends State<HalamanNotifikasi> {
         child: RefreshIndicator(
           color: Warna.brand700,
           onRefresh: _muat,
-          child: ListView(physics: const AlwaysScrollableScrollPhysics(), children: [
-            const KepalaSub('Notifikasi'),
-            const JudulHalaman('Notifikasi', 'Tiket, profil yang perlu ditinjau, dan keamanan akun.'),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Wrap(spacing: 8, runSpacing: 8, children: [
-                  PilFilter(
-                    label: 'Perlu tindakan',
-                    jumlah: jumlah['tindakan'],
-                    dipilih: _kelompok == 'tindakan',
-                    onPilih: () {
-                      setState(() => _kelompok = 'tindakan');
-                      _muat();
-                    },
-                  ),
-                  PilFilter(
-                    label: 'Informasi',
-                    jumlah: jumlah['informasi'],
-                    dipilih: _kelompok == 'informasi',
-                    onPilih: () {
-                      setState(() => _kelompok = 'informasi');
-                      _muat();
-                    },
-                  ),
-                ]),
-                const SizedBox(height: 6),
-                Row(children: [
-                  Expanded(
-                    child: Text(belum == 0 ? 'Semua sudah dibaca' : '$belum belum dibaca',
-                        style: const TextStyle(fontSize: 13, color: Warna.bodyLemah)),
-                  ),
-                  TextButton.icon(
-                    onPressed: belum == 0 ? null : _bacaSemua,
-                    style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
-                    icon: const Icon(Icons.done_all),
-                    label: const Text('Tandai semua dibaca'),
-                  ),
-                ]),
-                SizedBox(height: 3, child: _memuat && _data != null ? const LinearProgressIndicator(color: Warna.brand700) : null),
-              ]),
-            ),
-            Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 24), child: isi),
-          ]),
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            children: [
+              const KepalaSub('Notifikasi'),
+              const JudulHalaman(
+                'Notifikasi',
+                'Tiket, pesan admin, issue, profil yang perlu ditinjau, dan keamanan akun.',
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        PilFilter(
+                          label: 'Perlu tindakan',
+                          jumlah: jumlah['tindakan'],
+                          dipilih: _kelompok == 'tindakan',
+                          onPilih: () {
+                            setState(() => _kelompok = 'tindakan');
+                            _muat();
+                          },
+                        ),
+                        PilFilter(
+                          label: 'Informasi',
+                          jumlah: jumlah['informasi'],
+                          dipilih: _kelompok == 'informasi',
+                          onPilih: () {
+                            setState(() => _kelompok = 'informasi');
+                            _muat();
+                          },
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            belum == 0 ? 'Semua sudah dibaca' : '$belum belum dibaca',
+                            style: const TextStyle(fontSize: 13, color: Warna.bodyLemah),
+                          ),
+                        ),
+                        TextButton.icon(
+                          onPressed: belum == 0 ? null : _bacaSemua,
+                          style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
+                          icon: const Icon(Icons.done_all),
+                          label: const Text('Tandai semua dibaca'),
+                        ),
+                      ],
+                    ),
+                    SizedBox(
+                      height: 3,
+                      child: _memuat && _data != null ? const LinearProgressIndicator(color: Warna.brand700) : null,
+                    ),
+                  ],
+                ),
+              ),
+              Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 24), child: isi),
+            ],
+          ),
         ),
       ),
     );
@@ -245,29 +286,39 @@ class _BarisNotifikasi extends StatelessWidget {
                 borderRadius: BorderRadius.circular(radius),
                 border: Border.all(color: belum ? Warna.brand700 : Warna.garis),
               ),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Icon(_ikonJenis[n['jenis']] ?? Icons.notifications_none, color: Warna.brand700),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(n['judul'] as String,
-                        style: TextStyle(fontSize: 15, fontWeight: belum ? FontWeight.w700 : FontWeight.w500)),
-                    const SizedBox(height: 2),
-                    Text(n['isi'] as String, style: const TextStyle(fontSize: 13, color: Warna.body)),
-                    const SizedBox(height: 4),
-                    Text(waktuRelatif(n['dibuat_pada'] as String),
-                        style: const TextStyle(fontSize: 12, color: Warna.bodyLemah)),
-                  ]),
-                ),
-                // Titik menandai keadaan nyata: notifikasi belum dibaca. Tidak berkedip.
-                if (belum)
-                  Container(
-                    width: 10,
-                    height: 10,
-                    margin: const EdgeInsets.only(top: 6, left: 8),
-                    decoration: const BoxDecoration(color: Warna.brand700, shape: BoxShape.circle),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(_ikonJenis[n['jenis']] ?? Icons.notifications_none, color: Warna.brand700),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          n['judul'] as String,
+                          style: TextStyle(fontSize: 15, fontWeight: belum ? FontWeight.w700 : FontWeight.w500),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(n['isi'] as String, style: const TextStyle(fontSize: 13, color: Warna.body)),
+                        const SizedBox(height: 4),
+                        Text(
+                          waktuRelatif(n['dibuat_pada'] as String),
+                          style: const TextStyle(fontSize: 12, color: Warna.bodyLemah),
+                        ),
+                      ],
+                    ),
                   ),
-              ]),
+                  // Titik menandai keadaan nyata: notifikasi belum dibaca. Tidak berkedip.
+                  if (belum)
+                    Container(
+                      width: 10,
+                      height: 10,
+                      margin: const EdgeInsets.only(top: 6, left: 8),
+                      decoration: const BoxDecoration(color: Warna.brand700, shape: BoxShape.circle),
+                    ),
+                ],
+              ),
             ),
           ),
         ),

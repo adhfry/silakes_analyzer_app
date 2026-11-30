@@ -143,7 +143,7 @@ void main() {
     await t.pumpWidget(AplikasiUji(sesiMasuk(ApiAkunTiruan()), const HalamanAkun()));
     expect(find.text('petugas@uji.test'), findsOneWidget);
     expect(find.text('Ubah kata sandi'), findsOneWidget);
-    expect(find.text('Lupa kata sandi'), findsOneWidget);
+    expect(find.text('Lupa kata sandi'), findsNothing);       // hanya di halaman masuk dan form ubah kata sandi
     expect(find.text('Ubah Profil'), findsOneWidget);
 
     await t.pumpWidget(AplikasiUji(sesiMasuk(ApiAkunTiruan(), pengguna: akun(email: null)), const HalamanAkun()));
@@ -311,23 +311,6 @@ void main() {
     expect(find.text('Kirim Kode ke Email'), findsOneWidget);
     expect(api.nStatus, 0);
     expect(await t.runAsync(() => sesi.bacaAman(kunciUbahSandi)), isNull);
-  });
-
-  testWidgets('lupa kata sandi dari tab Akun mengakhiri sesi dengan pesan yang jelas', (t) async {
-    ukuranPonsel(t);
-    final sesi = sesiMasuk(ApiAkunTiruan());
-    await t.pumpWidget(AplikasiUji(sesi, const HalamanAkun()));
-    await ketuk(t, find.text('Lupa kata sandi'));
-    expect(find.text('petugas'), findsOneWidget);               // username akun sudah terisi
-    await ketuk(t, find.text('Kirim Kode'));
-    await t.enterText(find.byType(TextFormField).last, '123456');
-    await ketuk(t, find.text('Verifikasi Kode'));
-    await t.enterText(find.byType(TextFormField).at(0), sandiBaru);
-    await t.enterText(find.byType(TextFormField).at(1), sandiBaru);
-    await ketuk(t, find.text('Simpan Kata Sandi'));
-    expect(sesi.masuk, isFalse);
-    expect(sesi.infoSesi, 'Kata sandi sudah diatur ulang. Silakan masuk dengan kata sandi baru.');
-    expect(find.text('HALAMAN MASUK'), findsOneWidget);
   });
 
   testWidgets('form ubah kata sandi: kata sandi saat ini wajib, dan tautan lupa kata sandi mengakhiri sesi', (t) async {

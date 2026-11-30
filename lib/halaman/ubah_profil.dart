@@ -180,8 +180,11 @@ class _HalamanUbahProfilState extends State<HalamanUbahProfil> with WidgetsBindi
       });
       return;
     }
-    final foto =
-        await ambilFoto(context, widget.pemilihFoto, pilihan == PilihanFoto.kamera ? ImageSource.camera : ImageSource.gallery);
+    final foto = await ambilFoto(
+      context,
+      widget.pemilihFoto,
+      pilihan == PilihanFoto.kamera ? ImageSource.camera : ImageSource.gallery,
+    );
     if (foto == null || !mounted) return;
     setState(() {
       _fotoIsi = foto.isi;
@@ -251,13 +254,17 @@ class _HalamanUbahProfilState extends State<HalamanUbahProfil> with WidgetsBindi
       await _simpanPermintaan();
       _saatIni.clear();
       setState(() {
-        _info = [if (tersimpan.isNotEmpty) 'Perubahan ${tersimpan.join(' dan ')} disimpan.', d['pesan'] as String]
-            .join(' ');
+        _info = [
+          if (tersimpan.isNotEmpty) 'Perubahan ${tersimpan.join(' dan ')} disimpan.',
+          d['pesan'] as String,
+        ].join(' ');
         _sudahDicoba = false;
         _langkahKode = true;
       });
     } on ApiGalat catch (e) {
-      setState(() => _galat = tersimpan.isEmpty ? e.pesan : 'Perubahan ${tersimpan.join(' dan ')} disimpan. ${e.pesan}');
+      setState(
+        () => _galat = tersimpan.isEmpty ? e.pesan : 'Perubahan ${tersimpan.join(' dan ')} disimpan. ${e.pesan}',
+      );
     } finally {
       if (mounted) setState(() => _proses = false);
     }
@@ -360,39 +367,44 @@ class _HalamanUbahProfilState extends State<HalamanUbahProfil> with WidgetsBindi
                   key: _form,
                   autovalidateMode: _sudahDicoba ? AutovalidateMode.onUserInteraction : AutovalidateMode.disabled,
                   onChanged: () => setState(() {}),
-                  child: ListView(children: [
-                    const KepalaSub('Ubah Profil'),
-                    JudulHalaman(
-                      _langkahKode ? 'Masukkan Kode OTP' : 'Ubah Profil',
-                      _langkahKode
-                          ? 'Langkah 2 dari 2. Email akun berganti sesudah kode dari email baru benar.'
-                          : 'Foto, nama, dan email akun Anda. Email baru diverifikasi dengan kode OTP.',
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        if (_info != null) ...[KotakPesan(_info!, galat: false), const SizedBox(height: 14)],
-                        if (_langkahKode)
-                          BagianKodeOtp(
-                            kode: _kode,
-                            status: _status,
-                            berlakuSampai: _berlakuSampai,
-                            kirimUlangPada: _kirimUlangPada,
-                            sisaPercobaan: _sisaPercobaan,
-                            cobaLagiPada: _cobaLagiPada,
-                            proses: _proses,
-                            galat: _galat,
-                            onVerifikasi: _verifikasi,
-                            onKirimUlang: _kirimUlang,
-                            onResetKode: () => setState(() => _kode.clear()),
-                            labelGanti: 'Isi ulang email baru',
-                            onGanti: () => _kembaliKeIsian(),
-                          )
-                        else
-                          ..._isian(),
-                      ]),
-                    ),
-                  ]),
+                  child: ListView(
+                    children: [
+                      const KepalaSub('Ubah Profil'),
+                      JudulHalaman(
+                        _langkahKode ? 'Masukkan Kode OTP' : 'Ubah Profil',
+                        _langkahKode
+                            ? 'Langkah 2 dari 2. Email akun berganti sesudah kode dari email baru benar.'
+                            : 'Foto, nama, dan email akun Anda. Email baru diverifikasi dengan kode OTP.',
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (_info != null) ...[KotakPesan(_info!, galat: false), const SizedBox(height: 14)],
+                            if (_langkahKode)
+                              BagianKodeOtp(
+                                kode: _kode,
+                                status: _status,
+                                berlakuSampai: _berlakuSampai,
+                                kirimUlangPada: _kirimUlangPada,
+                                sisaPercobaan: _sisaPercobaan,
+                                cobaLagiPada: _cobaLagiPada,
+                                proses: _proses,
+                                galat: _galat,
+                                onVerifikasi: _verifikasi,
+                                onKirimUlang: _kirimUlang,
+                                onResetKode: () => setState(() => _kode.clear()),
+                                labelGanti: 'Isi ulang email baru',
+                                onGanti: () => _kembaliKeIsian(),
+                              )
+                            else
+                              ..._isian(),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
         ),
       ),
@@ -403,55 +415,60 @@ class _HalamanUbahProfilState extends State<HalamanUbahProfil> with WidgetsBindi
       InputDecoration(hintText: petunjuk, helperText: bantuan, helperMaxLines: 3);
 
   List<Widget> _isian() {
-    final pratinjau = _fotoIsi != null
-        ? MemoryImage(_fotoIsi!)
-        : (_hapusFoto ? null : fotoAkun(context, _p));
+    final pratinjau = _fotoIsi != null ? MemoryImage(_fotoIsi!) : (_hapusFoto ? null : fotoAkun(context, _p));
     final adaFoto = pratinjau != null;
     final admin = _p['peran'] == 'admin';
     return [
-      Row(children: [
-        Avatar(fmt.inisial(_nama.text.trim().isEmpty ? _namaAwal : _nama.text.trim()), ukuran: 64, foto: pratinjau),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(_keteranganFoto, style: const TextStyle(fontSize: 13, color: Warna.bodyLemah)),
-            const SizedBox(height: 6),
-            Tooltip(
-              message: 'Kamera atau galeri. JPG atau PNG, paling besar 2 MB.',
-              child: OutlinedButton.icon(
-                onPressed: _proses ? null : _menuFoto,
-                icon: const Icon(Icons.photo_camera_outlined),
-                label: Text(adaFoto ? 'Ubah foto' : 'Tambah foto'),
-              ),
+      Row(
+        children: [
+          Avatar(fmt.inisial(_nama.text.trim().isEmpty ? _namaAwal : _nama.text.trim()), ukuran: 64, foto: pratinjau),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(_keteranganFoto, style: const TextStyle(fontSize: 13, color: Warna.bodyLemah)),
+                const SizedBox(height: 6),
+                Tooltip(
+                  message: 'Kamera atau galeri. JPG atau PNG, paling besar 2 MB.',
+                  child: OutlinedButton.icon(
+                    onPressed: _proses ? null : _menuFoto,
+                    icon: const Icon(Icons.photo_camera_outlined),
+                    label: Text(adaFoto ? 'Ubah foto' : 'Tambah foto'),
+                  ),
+                ),
+              ],
             ),
-          ]),
-        ),
-      ]),
+          ),
+        ],
+      ),
       const SizedBox(height: 16),
       IsianBerlabel(
         'Nama',
-        wajib: true,
         child: TextFormField(
           controller: _nama,
           textCapitalization: TextCapitalization.words,
           textInputAction: TextInputAction.next,
           maxLength: 100,
-          decoration: _dekorasi('Nama lengkap beserta gelar, misalnya Siti Aminah, A.Md.Ak.',
-              'Nama tampil pada akun, tindak lanjut, dan tiket.'),
+          decoration: _dekorasi(
+            'Nama lengkap beserta gelar, misalnya Siti Aminah, A.Md.Ak.',
+            'Nama tampil pada akun, tindak lanjut, dan tiket.',
+          ),
           validator: (v) => (v ?? '').trim().isEmpty ? 'Nama wajib diisi.' : null,
         ),
       ),
       const SizedBox(height: 14),
       IsianBerlabel(
         'Email',
-        wajib: true,
         child: TextFormField(
           controller: _email,
           keyboardType: TextInputType.emailAddress,
           textInputAction: TextInputAction.next,
           autocorrect: false,
-          decoration: _dekorasi('Email aktif Anda, misalnya nama@gmail.com',
-              'Tujuan kode OTP. Email baru berlaku sesudah kode yang dikirim ke email baru dimasukkan.'),
+          decoration: _dekorasi(
+            'Email aktif Anda, misalnya nama@gmail.com',
+            'Tujuan kode OTP. Email baru berlaku sesudah kode yang dikirim ke email baru dimasukkan.',
+          ),
           validator: (v) {
             final t = (v ?? '').trim();
             if (t.isEmpty) return 'Email wajib diisi.';
@@ -463,7 +480,6 @@ class _HalamanUbahProfilState extends State<HalamanUbahProfil> with WidgetsBindi
         const SizedBox(height: 14),
         IsianBerlabel(
           'Kata sandi saat ini',
-          wajib: true,
           child: TextFormField(
             controller: _saatIni,
             obscureText: !_tampilSandi,
@@ -483,19 +499,25 @@ class _HalamanUbahProfilState extends State<HalamanUbahProfil> with WidgetsBindi
       ],
       const SizedBox(height: 14),
       Kartu(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Tidak dapat diubah sendiri', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 6),
-          Text('Username: @${_p['username']}', style: const TextStyle(fontSize: 14)),
-          Text('Peran: ${admin ? 'Admin' : 'Petugas Laboratorium'}', style: const TextStyle(fontSize: 14)),
-          const SizedBox(height: 4),
-          const Text('Username dipakai untuk masuk dan peran diatur admin.',
-              style: TextStyle(fontSize: 13, color: Warna.bodyLemah)),
-        ]),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Tidak dapat diubah sendiri', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 6),
+            Text('Username: @${_p['username']}', style: const TextStyle(fontSize: 14)),
+            Text('Peran: ${admin ? 'Admin' : 'Petugas Laboratorium'}', style: const TextStyle(fontSize: 14)),
+            const SizedBox(height: 4),
+            const Text(
+              'Username dipakai untuk masuk dan peran diatur admin.',
+              style: TextStyle(fontSize: 13, color: Warna.bodyLemah),
+            ),
+          ],
+        ),
       ),
       if (_galat != null) ...[const SizedBox(height: 14), KotakPesan(_galat!)],
       const SizedBox(height: 8),
       BarisReset(
+        adaWajib: false,
         onReset: _proses || !_berubah ? null : _reset,
         keteranganReset: 'Kembalikan foto, nama, dan email ke data tersimpan',
       ),
@@ -503,7 +525,11 @@ class _HalamanUbahProfilState extends State<HalamanUbahProfil> with WidgetsBindi
       FilledButton(
         onPressed: _proses || !_berubah ? null : _simpan,
         child: _proses
-            ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
+            ? const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+              )
             : Text(_emailBerubah ? 'Simpan dan Kirim Kode' : 'Simpan Profil'),
       ),
     ];

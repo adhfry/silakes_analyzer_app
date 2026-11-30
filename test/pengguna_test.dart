@@ -514,8 +514,10 @@ void main() {
     // izin membuat kata sandi tersimpan di penyimpanan aman, karena kode undangan sudah terpakai
     expect(await const FlutterSecureStorage().read(key: kunciAktivasi), contains('token-atur-aktivasi'));
 
-    await isi(t, 'Kata sandi baru', 'sandisendiri77');
-    await isi(t, 'Konfirmasi kata sandi baru', 'sandisendiri77');
+    // Aktivasi membuat kata sandi pertama kali, sehingga labelnya bukan "kata sandi baru".
+    expect(find.text('Kata sandi baru'), findsNothing);
+    await isi(t, 'Buat kata sandi Anda', 'sandisendiri77');
+    await isi(t, 'Konfirmasi kata sandi Anda', 'sandisendiri77');
     await ketuk(t, find.widgetWithText(FilledButton, 'Aktifkan Akun'));
     expect(api.sandiAktivasi, 'sandisendiri77');
     expect(find.text('Akun aktif. Silakan masuk dengan username dan kata sandi yang baru dibuat.'), findsOneWidget);

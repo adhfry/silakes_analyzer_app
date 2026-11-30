@@ -117,49 +117,49 @@ class _HalamanAktivasiState extends State<HalamanAktivasi> {
   }
 
   Future<void> _periksaKode() => _jalankan(() async {
-        try {
-          final d = await _sesi.api.aktivasiVerifikasi(_username.text.trim().toLowerCase(), _kode.text.trim());
-          _tokenAtur = d['token_atur'] as String;
-          _aturSampai = DateTime.now().add(Duration(seconds: d['berlaku_dalam'] as int? ?? 600));
-          _nama = d['nama'] as String?;
-          await _sesi.tulisAman(kunciAktivasi, {
-            'username': _username.text.trim().toLowerCase(),
-            'nama': _nama,
-            'token_atur': _tokenAtur,
-            'atur_sampai': _aturSampai!.millisecondsSinceEpoch,
-          });
-          setState(() {
-            _info = null;
-            _sudahDicoba = false;
-            _langkahSandi = true;
-          });
-        } on ApiGalat catch (e) {
-          // Hanya isian kode yang dikosongkan, tanpa pesan validasi lokal, agar hanya pesan server yang tampil.
-          // Username tetap seperti yang diketik.
-          _kunciKode.currentState?.reset();
-          setState(() {
-            _galat = e.pesan;
-            _kode.clear();
-            _sudahDicoba = false;
-            if (e.cobaLagiDalam != null) _cobaLagiPada = DateTime.now().add(Duration(seconds: e.cobaLagiDalam!));
-          });
-        }
+    try {
+      final d = await _sesi.api.aktivasiVerifikasi(_username.text.trim().toLowerCase(), _kode.text.trim());
+      _tokenAtur = d['token_atur'] as String;
+      _aturSampai = DateTime.now().add(Duration(seconds: d['berlaku_dalam'] as int? ?? 600));
+      _nama = d['nama'] as String?;
+      await _sesi.tulisAman(kunciAktivasi, {
+        'username': _username.text.trim().toLowerCase(),
+        'nama': _nama,
+        'token_atur': _tokenAtur,
+        'atur_sampai': _aturSampai!.millisecondsSinceEpoch,
       });
+      setState(() {
+        _info = null;
+        _sudahDicoba = false;
+        _langkahSandi = true;
+      });
+    } on ApiGalat catch (e) {
+      // Hanya isian kode yang dikosongkan, tanpa pesan validasi lokal, agar hanya pesan server yang tampil.
+      // Username tetap seperti yang diketik.
+      _kunciKode.currentState?.reset();
+      setState(() {
+        _galat = e.pesan;
+        _kode.clear();
+        _sudahDicoba = false;
+        if (e.cobaLagiDalam != null) _cobaLagiPada = DateTime.now().add(Duration(seconds: e.cobaLagiDalam!));
+      });
+    }
+  });
 
   Future<void> _simpanSandi() => _jalankan(() async {
-        try {
-          final d = await _sesi.api.aktivasiAtur(_tokenAtur!, _sandi.text, _konfirmasi.text);
-          await _sesi.tulisAman(kunciAktivasi, null);
-          if (!mounted) return;
-          Navigator.pop<HasilLupaSandi>(context, (pesan: d['pesan'] as String, identitas: _username.text.trim()));
-        } on ApiGalat catch (e) {
-          if (e.kode == 410) {
-            await _ulang(info: e.pesan);
-          } else {
-            setState(() => _galat = e.pesan);
-          }
-        }
-      });
+    try {
+      final d = await _sesi.api.aktivasiAtur(_tokenAtur!, _sandi.text, _konfirmasi.text);
+      await _sesi.tulisAman(kunciAktivasi, null);
+      if (!mounted) return;
+      Navigator.pop<HasilLupaSandi>(context, (pesan: d['pesan'] as String, identitas: _username.text.trim()));
+    } on ApiGalat catch (e) {
+      if (e.kode == 410) {
+        await _ulang(info: e.pesan);
+      } else {
+        setState(() => _galat = e.pesan);
+      }
+    }
+  });
 
   Future<void> _ulang({String? info}) async {
     await _sesi.tulisAman(kunciAktivasi, null);
@@ -178,80 +178,85 @@ class _HalamanAktivasiState extends State<HalamanAktivasi> {
   }
 
   Widget _tombol(String teks, VoidCallback? aksi) => FilledButton(
-        onPressed: _proses ? null : aksi,
-        child: _proses
-            ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
-            : Text(teks),
-      );
+    onPressed: _proses ? null : aksi,
+    child: _proses
+        ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
+        : Text(teks),
+  );
 
   List<Widget> _isiKode() => [
-        IsianBerlabel(
-          'Username',
-          wajib: true,
-          child: TextFormField(
-            controller: _username,
-            autofillHints: const [AutofillHints.username],
-            textInputAction: TextInputAction.next,
-            decoration: const InputDecoration(
-              hintText: 'Username yang tertulis di email undangan',
-              prefixIcon: Icon(Icons.person_outline),
-            ),
-            validator: (v) => (v ?? '').trim().isEmpty ? 'Username wajib diisi.' : null,
-          ),
+    IsianBerlabel(
+      'Username',
+      child: TextFormField(
+        controller: _username,
+        autofillHints: const [AutofillHints.username],
+        textInputAction: TextInputAction.next,
+        decoration: const InputDecoration(
+          hintText: 'Username yang tertulis di email undangan',
+          prefixIcon: Icon(Icons.person_outline),
         ),
-        const SizedBox(height: 14),
-        IsianBerlabel(
-          'Kode aktivasi',
-          wajib: true,
-          child: TextFormField(
-            key: _kunciKode,
-            controller: _kode,
-            keyboardType: TextInputType.number,
-            autofillHints: const [AutofillHints.oneTimeCode],
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
-            onFieldSubmitted: (_) => _periksaKode(),
-            decoration: const InputDecoration(
-              hintText: '6 angka dari email undangan',
-              prefixIcon: Icon(Icons.pin_outlined),
-              counterText: '',
-            ),
-            validator: (v) => RegExp(r'^\d{6}$').hasMatch(v ?? '') ? null : 'Kode aktivasi berupa 6 angka.',
-          ),
+        validator: (v) => (v ?? '').trim().isEmpty ? 'Username wajib diisi.' : null,
+      ),
+    ),
+    const SizedBox(height: 14),
+    IsianBerlabel(
+      'Kode aktivasi',
+      child: TextFormField(
+        key: _kunciKode,
+        controller: _kode,
+        keyboardType: TextInputType.number,
+        autofillHints: const [AutofillHints.oneTimeCode],
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
+        onFieldSubmitted: (_) => _periksaKode(),
+        decoration: const InputDecoration(
+          hintText: '6 angka dari email undangan',
+          prefixIcon: Icon(Icons.pin_outlined),
+          counterText: '',
         ),
-        const SizedBox(height: 14),
-        const KotakInfo('Email undangan dikirim saat admin membuat akun Anda. Kode berlaku 72 jam dan hanya dapat '
-            'dipakai sekali. Kode yang salah diberi jeda sebelum boleh dicoba lagi: 10 detik, lalu makin lama sampai '
-            '5 menit. Bila kode sudah tidak berlaku, minta admin mengirim ulang undangan.'),
-        if (_galat != null) ...[const SizedBox(height: 14), KotakPesan(_galat!)],
-        const SizedBox(height: 8),
-        BarisReset(
-          onReset: _proses || (_username.text.isEmpty && _kode.text.isEmpty && _galat == null)
-              ? null
-              : () {
-                  _form.currentState!.reset();
-                  _username.clear();
-                  _kode.clear();
-                  setState(() {
-                    _galat = null;
-                    _sudahDicoba = false;
-                  });
-                },
-          keteranganReset: 'Kosongkan username dan kode aktivasi',
-        ),
-        const SizedBox(height: 8),
-        Builder(builder: (_) {
-          final tunggu = sisaDetik(_cobaLagiPada);
-          return tunggu > 0
-              ? FilledButton(onPressed: null, child: Text('Coba lagi dalam ${menitDetik(tunggu)}'))
-              : _tombol('Periksa Kode', _periksaKode);
-        }),
-      ];
+        validator: (v) => RegExp(r'^\d{6}$').hasMatch(v ?? '') ? null : 'Kode aktivasi berupa 6 angka.',
+      ),
+    ),
+    const SizedBox(height: 14),
+    const KotakInfo(
+      'Email undangan dikirim saat admin membuat akun Anda. Kode berlaku 72 jam dan hanya dapat '
+      'dipakai sekali. Kode yang salah diberi jeda sebelum boleh dicoba lagi: 10 detik, lalu makin lama sampai '
+      '5 menit. Bila kode sudah tidak berlaku, minta admin mengirim ulang undangan.',
+    ),
+    if (_galat != null) ...[const SizedBox(height: 14), KotakPesan(_galat!)],
+    const SizedBox(height: 8),
+    BarisReset(
+      adaWajib: false,
+      onReset: _proses || (_username.text.isEmpty && _kode.text.isEmpty && _galat == null)
+          ? null
+          : () {
+              _form.currentState!.reset();
+              _username.clear();
+              _kode.clear();
+              setState(() {
+                _galat = null;
+                _sudahDicoba = false;
+              });
+            },
+      keteranganReset: 'Kosongkan username dan kode aktivasi',
+    ),
+    const SizedBox(height: 8),
+    Builder(
+      builder: (_) {
+        final tunggu = sisaDetik(_cobaLagiPada);
+        return tunggu > 0
+            ? FilledButton(onPressed: null, child: Text('Coba lagi dalam ${menitDetik(tunggu)}'))
+            : _tombol('Periksa Kode', _periksaKode);
+      },
+    ),
+  ];
 
   List<Widget> _isiSandi() {
     return [
       if (_nama != null) ...[
-        Text('Akun $_nama (@${_username.text.trim().toLowerCase()})',
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Warna.brand900)),
+        Text(
+          'Akun $_nama (@${_username.text.trim().toLowerCase()})',
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Warna.brand900),
+        ),
         const SizedBox(height: 12),
       ],
       IsianSandiBaru(
@@ -261,10 +266,14 @@ class _HalamanAktivasiState extends State<HalamanAktivasi> {
         onTampil: () => setState(() => _tampilSandi = !_tampilSandi),
         onKirim: _simpanSandi,
         petunjuk: 'Kata sandi yang hanya Anda ketahui',
+        labelSandi: 'Buat kata sandi Anda',
+        labelKonfirmasi: 'Konfirmasi kata sandi Anda',
+        petunjukKonfirmasi: 'Ketik ulang kata sandi Anda',
       ),
       if (_galat != null) ...[const SizedBox(height: 14), KotakPesan(_galat!)],
       const SizedBox(height: 8),
       BarisReset(
+        adaWajib: false,
         onReset: _proses || (_sandi.text.isEmpty && _konfirmasi.text.isEmpty)
             ? null
             : () {
@@ -273,7 +282,7 @@ class _HalamanAktivasiState extends State<HalamanAktivasi> {
                 _konfirmasi.clear();
                 setState(() => _sudahDicoba = false);
               },
-        keteranganReset: 'Kosongkan kata sandi baru dan konfirmasinya',
+        keteranganReset: 'Kosongkan kata sandi dan konfirmasinya',
       ),
       const SizedBox(height: 8),
       _tombol('Aktifkan Akun', _simpanSandi),
@@ -293,17 +302,22 @@ class _HalamanAktivasiState extends State<HalamanAktivasi> {
                 key: _form,
                 autovalidateMode: _sudahDicoba ? AutovalidateMode.onUserInteraction : AutovalidateMode.disabled,
                 onChanged: () => setState(() {}),
-                child: ListView(children: [
-                  const KepalaSub('Aktifkan Akun'),
-                  JudulHalaman(judul, keterangan),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      if (_info != null) ...[KotakPesan(_info!, galat: false), const SizedBox(height: 14)],
-                      ...(_langkahSandi ? _isiSandi() : _isiKode()),
-                    ]),
-                  ),
-                ]),
+                child: ListView(
+                  children: [
+                    const KepalaSub('Aktifkan Akun'),
+                    JudulHalaman(judul, keterangan),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (_info != null) ...[KotakPesan(_info!, galat: false), const SizedBox(height: 14)],
+                          ...(_langkahSandi ? _isiSandi() : _isiKode()),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
       ),
     );
